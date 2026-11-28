@@ -32,9 +32,10 @@ import tecnologiasHtml from '../vitrina/tecnologias.html?raw'
 
 /* Respaldo: solo lo que la web v1 ya afirmaba de Control Red (sin cifras nuevas) */
 const BENEFICIOS = [
+  /* El diferencial de la empresa (28/11): primero, siempre */
+  { Icono: IconoTecnico, titulo: 'Atención al cliente, nuestro diferencial', texto: 'Te atiende una persona que conoce el producto: stock, precios y soporte, antes y después de la compra.' },
   { Icono: IconoCamion, titulo: 'Envíos a todo el país', texto: 'Despachamos a todo el territorio argentino.' },
   { Icono: IconoLocal, titulo: 'Retiro en el local', texto: `${EMPRESA.direccion.calle}, Flores (CABA). Venta al mostrador.` },
-  { Icono: IconoTecnico, titulo: 'Asesoramiento por WhatsApp', texto: 'Consultas de stock, precios mayoristas y soporte técnico.' },
   { Icono: IconoEstrella, titulo: 'MercadoLíder Platinum', texto: 'Máxima categoría de reputación en Mercado Libre.' },
 ]
 

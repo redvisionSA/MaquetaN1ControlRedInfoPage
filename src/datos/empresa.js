@@ -22,7 +22,7 @@ export const EMPRESA = {
     whatsapp: 'https://wa.me/5491124802161',
   },
 
-  email: 'ventasgremio@controlred.com.ar',
+  email: 'ecommerce@controlred.com.ar',
 
   direccion: {
     calle: 'Av. Gaona 3565',
