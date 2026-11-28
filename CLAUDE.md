@@ -84,7 +84,19 @@ los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → 
   viejos `/productos/<linea>`, `?linea=`, `?categoria=` y `?cat=`). La faceta plana «Categoría» se quitó.
 - **Líneas** (`lineas.jsx`): ya no se muestran; quedan como criterio interno (similares, compatibles,
   venta cruzada, icono de respaldo): `cctv`, `accesos`, `alarmas`, `conectividad`, `energia`, `accesorios`.
-- **Marcas**: Hikvision `oficial: true` (sello «Hik Tech Ambassador oficial» en su ficha, `SelloHikvision.jsx`);
+- **Sello HIK Tech Ambassador** (28/11, `src/componentes/SelloAmbassador.jsx`, estilos `.hik-embajador` en
+  `v1.css`): Control Red es una de las 4 empresas de Argentina con esta distinción de Hikvision. «HIK» con
+  las letras del wordmark oficial (`hikvision.svg` recortado) en negro sobre pastilla dorada + «TECH»
+  plateado, y abajo «Ambassador» dorado con la segunda «a» hecha objetivo (anillo, punto y su palo
+  recto a la derecha), como la placa del programa (Montserrat, subconjunto); sobre placa negra propia:
+  idéntico en claro y oscuro. Va en la barra azul superior (reemplaza al texto «Hik Tech Ambassador oficial»), en la ficha de
+  productos Hikvision, en la cinta de marcas y en el banner de marca del catálogo. Mismo componente que
+  redvision.com.ar; si Hikvision entrega el logo vectorial oficial del programa, se reemplaza ahí.
+  **Dos versiones de la placa** (28/11): tema claro = placa dorada con letras negras y pastilla HIK
+  plateada; tema oscuro = placa negra, «Ambassador» dorado, «TECH» plateado (`tono="oro"|"negro"` las
+  fuerza). La segunda «a» es un objetivo con su palo recto a la derecha, del alto exacto del anillo.
+  Alto mínimo 40 px (`compacto`; «TECH» ≥ 13 px): nunca achicarlo por debajo.
+- **Marcas**: Hikvision `oficial: true` (sello dorado en su ficha);
   Dahua es una marca más. Tecnologías nuevas en `specs.js`: TandemVu, DarkFighter, **Turbo HD**
   (los compatibles comparan IP contra analógico HD, Turbo HD o HDCVI).
 - **Logos (17/11):** marcas en `public/marcas/` como SVG oficiales sanitizados (sin scripts, metadatos,

@@ -10,7 +10,7 @@ import { alternativasConStock, compatibles, similares } from '../tienda/similare
 import { IconoCamion, IconoCarrito, IconoCheck, IconoEscudo, IconoLocal, IconoTecnico, IconoWhatsapp } from '../tienda/Iconos.jsx'
 import { enlaceWhatsapp, mensajeProducto } from '../tienda/whatsapp.js'
 import { formatoPrecio } from '../tienda/formato.js'
-import SelloHikvision from '../componentes/SelloHikvision.jsx'
+import SelloAmbassador from '../componentes/SelloAmbassador.jsx'
 import { etiquetaMp } from '../tienda/specs.js'
 import Pagina, { usePagina } from './Pagina.jsx'
 
@@ -255,7 +255,7 @@ export default function Producto() {
               <Disponibilidad producto={producto} grande />
               <InvitacionStock producto={producto} />
             </div>
-            {producto.marca?.identidad?.oficial && <SelloHikvision className="mt-4" />}
+            {producto.marca?.identidad?.oficial && <SelloAmbassador className="mt-4" />}
 
             <div className="mt-5 border-t cr-hairline pt-5">
               <Precio producto={producto} tamano="lg" />

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import SelloAmbassador from './SelloAmbassador.jsx'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import Buscador from '../tienda/Buscador.jsx'
 import { useTienda } from '../tienda/TiendaContext.jsx'
@@ -205,7 +206,8 @@ export default function Encabezado() {
           {/* La barra es azul en los dos temas: Hikvision va siempre en su version blanca */}
           <img src="/marcas/hikvision-blanco.svg" alt="Hikvision" width="157" height="21" />
           <div className="trust-divider" />
-          <span>Hik Tech Ambassador oficial</span>
+          {/* Hik Tech Ambassador (28/11): sello dorado sobre placa negra, igual en los dos temas */}
+          <SelloAmbassador compacto />
         </div>
       </div>
 
