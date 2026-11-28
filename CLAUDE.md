@@ -92,7 +92,7 @@ los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → 
   idéntico en claro y oscuro. Va en la barra azul superior (reemplaza al texto «Hik Tech Ambassador oficial»), en la ficha de
   productos Hikvision, en la cinta de marcas y en el banner de marca del catálogo. Mismo componente que
   redvision.com.ar; si Hikvision entrega el logo vectorial oficial del programa, se reemplaza ahí.
-  **Dos versiones de la placa** (28/11): tema claro = placa dorada con letras negras y pastilla HIK
+  **Logo vectorial** (28/11): el sello es `public/marcas/hik-tech-ambassador-{oro,negro}.svg`, todo en trazos (sin texto, así el navegador no desalinea letras y formas); lo genera `scripts/logo_ambassador.py` con fontTools desde Montserrat 600/700 (OFL, `fonts.gstatic.com`) y `public/marcas/hikvision.svg`. **Dos versiones de la placa** (28/11): tema claro = placa dorada con letras negras y pastilla HIK
   plateada; tema oscuro = placa negra, «Ambassador» dorado, «TECH» plateado (`tono="oro"|"negro"` las
   fuerza). La segunda «a» es un objetivo con su palo recto a la derecha, del alto exacto del anillo.
   Alto mínimo 40 px (`compacto`; «TECH» ≥ 13 px): nunca achicarlo por debajo.
