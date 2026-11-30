@@ -16,8 +16,8 @@ export default function Pie() {
           <div className="footer-brand">
             <img src="/img/controlred-logo-oscuro.png" alt="ControlRed" width="184" height="30" loading="lazy" style={{ height: 30, width: 'auto' }} />
             <p>
-              Importamos tecnología, vendemos soluciones. Empresa argentina de importación, distribución y venta de tecnología, con la
-              solución completa para cada cliente. Hik Tech Ambassador oficial de Hikvision.
+              Tecnología importada, soluciones a medida. Para instaladores y empresas, mayorista y minorista. Hik Tech Ambassador
+              oficial de Hikvision.
             </p>
           </div>
           <div className="footer-col">
