@@ -16,8 +16,8 @@ export default function Pie() {
           <div className="footer-brand">
             <img src="/img/controlred-logo-oscuro.png" alt="ControlRed" width="184" height="30" loading="lazy" style={{ height: 30, width: 'auto' }} />
             <p>
-              Empresa argentina especializada en la comercialización, distribución y provisión de insumos de seguridad electrónica y
-              tecnología. Hik Tech Ambassador oficial de Hikvision.
+              Importamos tecnología, vendemos soluciones. Empresa argentina de importación, distribución y venta de tecnología, con la
+              solución completa para cada cliente. Hik Tech Ambassador oficial de Hikvision.
             </p>
           </div>
           <div className="footer-col">
@@ -69,8 +69,13 @@ export default function Pie() {
                   Tienda en Mercado Libre
                 </a>
               </li>
-              <li>Comuna 11, {EMPRESA.direccion.calle}</li>
-              <li>{EMPRESA.direccion.codigoPostal}, CABA — Argentina</li>
+              {EMPRESA.locales.map((l) => (
+                <li key={l.barrio}>
+                  <a href={l.ficha} target="_blank" rel="noopener noreferrer">
+                    Sede {l.barrio}: {l.calle}, {l.codigoPostal} CABA
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

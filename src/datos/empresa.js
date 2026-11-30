@@ -22,7 +22,7 @@ export const EMPRESA = {
     whatsapp: 'https://wa.me/5491124802161',
   },
 
-  email: 'ecommerce@controlred.com.ar',
+  email: 'ventas@controlred.com.ar',
 
   direccion: {
     calle: 'Av. Gaona 3565',
@@ -35,6 +35,17 @@ export const EMPRESA = {
     embed: 'https://www.google.com/maps?q=Av.+Gaona+3565,+CABA,+Argentina&output=embed',
     comoLlegar: 'https://www.google.com/maps/dir/?api=1&destination=Av.+Gaona+3565,+C1416DSK,+Buenos+Aires,+Argentina',
   },
+
+  /* Sede con su barrio (30/11): Control Red tiene una sola sede, en Flores. Nunca se muestra
+     la sede de la otra empresa como propia. */
+  locales: [
+    {
+      barrio: 'Flores',
+      calle: 'Av. Gaona 3565',
+      codigoPostal: 'C1416DSK',
+      ficha: 'https://www.google.com/maps/search/?api=1&query=Av.+Gaona+3565+CABA',
+    },
+  ],
 
   redes: {
     mercadoLibre: 'https://www.mercadolibre.com.ar/pagina/control_red',
