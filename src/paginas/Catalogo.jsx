@@ -105,7 +105,7 @@ function FacetaLista({ faceta, onAlternar }) {
   )
 }
 
-function FiltroPrecio({ rango, min, max, onAplicar }) {
+function FiltroPrecio({ rango, min, max, moneda, onAplicar }) {
   const [desde, setDesde] = useState(min ?? rango.min)
   const [hasta, setHasta] = useState(max ?? rango.max)
   useEffect(() => {
@@ -186,7 +186,7 @@ function FiltroPrecio({ rango, min, max, onAplicar }) {
             <label key={etq} className="flex-1">
               <span className="mb-1 block text-[11px] text-black/55 dark:text-white/55">{etq}</span>
               <span className="flex items-center rounded-lg border border-black/10 bg-white px-2 focus-within:border-cr-blue dark:border-white/15 dark:bg-white/5">
-                <span className="text-sm text-black/50 dark:text-white/50">$</span>
+                <span className="whitespace-nowrap text-sm text-black/50 dark:text-white/50">{moneda === 'USD' ? 'U$D' : '$'}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -325,7 +325,8 @@ export default function Catalogo() {
   const facetas = useMemo(() => calcularFacetas(base, sel, ctx), [base, sel, ctx])
   const rango = useMemo(() => rangoPrecios(base, sel), [base, sel])
   const resultado = useMemo(() => ordenarLista(filtrar(base, sel), q && orden === 'relevancia' ? 'relevancia' : orden), [base, sel, orden, q])
-  const chips = useMemo(() => chipsActivos(sel, facetas, formatoPrecio), [sel, facetas])
+  const moneda = catalogo.datos.moneda
+  const chips = useMemo(() => chipsActivos(sel, facetas, (v) => formatoPrecio(v, moneda)), [sel, facetas, moneda])
   const marcaUnica = useMemo(() => {
     const elegidas = sel.facetas.marca
     if (!elegidas || elegidas.size !== 1) return null
@@ -395,7 +396,7 @@ export default function Catalogo() {
         </label>
       </section>
 
-      {rango && rango.max > rango.min && <FiltroPrecio rango={rango} min={sel.precioMin} max={sel.precioMax} onAplicar={(a, b) => actualizar({ precio: a === null && b === null ? null : `${a ?? ''}-${b ?? ''}` })} />}
+      {rango && rango.max > rango.min && <FiltroPrecio rango={rango} min={sel.precioMin} max={sel.precioMax} moneda={catalogo.datos.moneda} onAplicar={(a, b) => actualizar({ precio: a === null && b === null ? null : `${a ?? ''}-${b ?? ''}` })} />}
 
       {facetas
         .filter((f) => f.visible)

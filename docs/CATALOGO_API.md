@@ -29,6 +29,7 @@ apagada → 404 `STOREFRONT_DISABLED`; empresa no cargada → 503.
 {
   "company": "CR",
   "currency": "ARS",
+  "usdSell": "1428.57",
   "updatedAt": "2026-11-12T13:00:00-03:00",
   "brands": [{ "slug": "dahua", "name": "Dahua Technology" }],
   "categories": [{ "slug": "camaras-ip", "name": "Cámaras IP", "parent": null }],
@@ -43,6 +44,9 @@ apagada → 404 `STOREFRONT_DISABLED`; empresa no cargada → 503.
       "category": "camaras-ip",
       "imageUrl": "https://… (URL pública directa, o null)",
       "price": "98500.00",
+      "netPrice": "81404.96",
+      "priceUsd": "68.95",
+      "netPriceUsd": "56.98",
       "availability": "disponible",
       "featured": false,
       "specs": {
@@ -72,7 +76,9 @@ apagada → 404 `STOREFRONT_DISABLED`; empresa no cargada → 503.
 | `name`, `description` | string | Sin HTML. |
 | `brand`, `category` | slug | Deben existir en `brands` / `categories`. |
 | `imageUrl` | string \| null | Sin foto = `null` (la web dibuja un ícono de la línea). |
-| `price` | string decimal \| null | **Lista GREMIO de Control Red, en pesos, final con IVA** (decisión del 16/11: el precio público de la web es Gremio), convertida con la cotización del día que usa el ERP (BNA billete vendedor). `null` = "Consultar precio". Nunca `0`. |
+| `priceUsd` | string decimal \| null | **Desde el 02/12, el precio de la tienda: dólares con IVA** (decisión de la empresa: todo, salvo MercadoLibre, se vende en USD + IVA al cambio del día, también la web). Es lo que se cobra (`precio` en `catalogo.js`). Precio público = lista GREMIO de CR, salvo Hikvision, que sale a su **precio online** (ECOMMERCE = máx(MAP Web, Gremio), lo fija el ERP). A centavos, redondeado por el ERP. `null` = "Consultar precio". Nunca `0`. |
+| `netPriceUsd` | string decimal \| null | El mismo **sin IVA**: el número que se ve, «U$D 56,98 + IVA» (`precioSinIva`). Si falta o no cierra (mayor que `priceUsd`), se ve el con IVA con «IVA incluido». |
+| `price`, `netPrice` | string decimal \| null | El mismo precio en **pesos**, con y sin IVA (lista × dólar del día, BNA billete vendedor). La tienda los usa **solo si el catálogo no trae ningún `priceUsd`** (ERP anterior al 02/12 o sin cotización): entonces todo sigue en pesos, como antes. **Nunca se mezclan monedas**: en un catálogo en dólares, un producto sin `priceUsd` queda en «Consultar precio». |
 | `availability` | enum | Disponible (físico − reservado) en los depósitos `MAIN` de CR: `disponible` (> 3) · `ultimas` (1 a 3) · `a_pedido` (0) · `sin_stock` (discontinuado). **No se publica la cantidad exacta.** |
 | `featured` | bool | Opcional. Destacados del inicio (hoy siempre `false`: el inicio usa un criterio fijo, ver `seleccionDestacada` en `src/paginas/Inicio.jsx`). |
 | `specs` | object | **Opcional**, alimenta los filtros de la tienda. Cada clave puede faltar o ser `null`. Ver abajo. |
@@ -124,6 +130,7 @@ prendidas en el ERP, llega `[]`. Un consumidor viejo que no lo conoce lo ignora.
 | `imageUrl`, `images` | string \| null, string[] | Fotos de la publicación de MercadoLibre (https). Sin foto, la tienda usa la del primer producto. |
 | `price` | string decimal \| null | **Suma de sus productos** a la lista GREMIO de CR con IVA, redondeada **una sola vez** a centavos. **Nunca el precio de MercadoLibre** (trae la comisión). `null` = «Consultar precio». |
 | `availability` | enum | La del producto más escaso (cuántos combos enteros se pueden armar), con los mismos tramos. |
+| `priceUsd`, `netPriceUsd`, `netPrice` | string decimal \| null | Como en `products`: el combo en dólares con y sin IVA (02/12) y en pesos sin IVA. |
 | `components` | `[{ id, slug, sku, name, qty }]` | Qué trae: cada producto está en `products` (con su ficha) y cuántas unidades. |
 
 Si a un producto del combo le falta el precio Gremio o está deshabilitado, **el combo no viene**.
@@ -131,15 +138,29 @@ Con sesión, `me/prices` y `me/stock` traen también los combos (mismo `id`), co
 canal y las unidades topeadas. La tienda los trata como un producto más (`src/tienda/catalogo.js`):
 carrito, favoritos, búsqueda y categoría; la ficha lista lo que trae.
 
+### Raíz: `usdSell` (02/12)
+
+`usdSell`: string decimal o `null`, dólar vendedor del día que usó el ERP (oficial, billete). Solo de
+referencia: la ficha y el carrito dicen «hoy U$D 1 = $ X» y el correo del pedido «Al cambio del día:
+U$D 1 = $ X».
+
 No hay enlace «también en MercadoLibre»: el objetivo es traer clientes de ML a la tienda, no
 mandarlos de vuelta a donde se paga comisión.
 
 ## Lo que el endpoint nunca expone
 
-Costo, rentabilidad, otras listas (Mayorista, Distribuidor, ECOMMERCE), stock exacto, datos de
-REDVISION, proveedores, datos de clientes. Solo productos habilitados con precio vigente > 0 de la
-lista GREMIO de CR. Las listas del canal y la cantidad en stock llegan solo con sesión de cliente
-(`/shop/controlred/me/prices` y `me/stock`).
+Costo, rentabilidad, otras listas (Mayorista, Distribuidor; ECOMMERCE solo como precio público de
+Hikvision), stock exacto, datos de REDVISION, proveedores, datos de clientes. Solo productos habilitados
+con precio vigente > 0 de la lista GREMIO de CR. Las listas del canal y la cantidad en stock llegan
+solo con sesión de cliente (`/shop/controlred/me/prices` y `me/stock`).
+
+### Precios con sesión (`GET /shop/controlred/me/prices`)
+
+`{ priceTier, link, updatedAt, prices: [{ id, price, netPrice, priceUsd, netPriceUsd }] }`: la lista
+del cliente (Gremio, Mayorista o Distribuidor), productos y combos, con los mismos campos y reglas que
+el catálogo. Desde el 02/12 la tienda la superpone **para todas las listas, también Gremio** (el
+público ya no es siempre Gremio): cada cliente ve su lista, «Precio Gremio/Mayorista/Distribuidor»,
+en la moneda del catálogo. Un producto que no está en su lista queda en «Consultar precio».
 
 ### Categorías
 
@@ -150,9 +171,12 @@ accesorios) por palabras clave (`src/tienda/lineas.jsx`). Lo que no encaja cae e
 ## Pedidos
 
 El navegador manda a `api/pedido.js` solo `{ id, cantidad }`. El servidor vuelve a leer este
-endpoint y pone el precio. Si el endpoint no responde, el pedido se registra igual con "precio a
-confirmar". Fase 1: el pedido llega a ventas por correo; no hay cobro en línea ni escritura en el
-ERP.
+endpoint (y, con sesión, `me/prices` con el token del cliente) y pone el precio: en dólares
+(`priceUsd`; el correo suma el total sin IVA de `netPriceUsd` y el cambio `usdSell`) o, si el ERP no
+manda dólares, en pesos con IVA como antes. Responde `{ ok, numero, moneda: "USD" | "ARS", total,
+totalSinIva }` (`total` con IVA; `totalSinIva` solo en dólares; `null` si alguna línea queda a
+confirmar). Si el endpoint no responde, el pedido se registra igual con "precio a confirmar". Fase 1:
+el pedido llega a ventas por correo; no hay cobro en línea ni escritura en el ERP.
 
 ## Evolución prevista
 

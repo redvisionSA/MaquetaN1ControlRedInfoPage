@@ -25,7 +25,16 @@
  * (GET me) y los precios de su lista (GET me/prices), con ese token. Asi el
  * pedido lleva el mismo precio que vio la persona sin que el navegador mande
  * precios. Si el ERP no confirma la sesion, se usan los publicos y el correo
- * lo avisa.
+ * lo avisa. Con sesion manda siempre la lista del cliente, tambien Gremio: el
+ * catalogo publico ya no es siempre Gremio (Hikvision sale a su precio online).
+ *
+ * Moneda (02/12, decision de la empresa): todo, salvo MercadoLibre, se vende
+ * en dolares + IVA al cambio del dia, tambien la web. El pedido se cotiza con
+ * `priceUsd` (con IVA) y `netPriceUsd` (sin IVA, «U$D X + IVA») del ERP y el
+ * correo dice el cambio de referencia (`usdSell`). Si el ERP no manda ningun
+ * precio en dolares (version vieja o sin cotizacion), sigue en pesos con IVA
+ * (`price`), como antes. Nunca mezcla monedas: en un pedido en dolares, lo
+ * que no tiene precio en dolares queda a confirmar.
  *
  * Variables de entorno:
  *   RESEND_API_KEY           obligatoria (la misma del formulario de contacto)
@@ -84,8 +93,25 @@ function aCentavos(precio) {
   return centavos > 0 ? centavos : null
 }
 
-function formatoCentavos(c) {
+/* «U$D 1.234,56» (dolares) o «$ 1.234,56» (pesos) */
+function formatoCentavos(c, moneda = 'ARS') {
+  if (moneda === 'USD') return `U$D ${new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(c / 100)}`
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(c / 100)
+}
+
+/* 'USD' si el ERP manda precios en dolares (alguno con valor) en el catalogo o en la lista del cliente */
+function monedaDe(...fuentes) {
+  return fuentes.some((filas) => [...(filas?.values() || [])].some((x) => aCentavos(x?.priceUsd) !== null)) ? 'USD' : 'ARS'
+}
+
+/* Unitario en centavos: con IVA (lo que se cobra) y, en dolares, el sin IVA
+   (lo que muestra la tienda; null si falta o no cierra). En pesos, como antes. */
+function preciosDe(x, moneda) {
+  if (!x) return { unitario: null, unitarioSinIva: null }
+  if (moneda !== 'USD') return { unitario: aCentavos(x.price), unitarioSinIva: null }
+  const unitario = aCentavos(x.priceUsd)
+  const neto = aCentavos(x.netPriceUsd)
+  return { unitario, unitarioSinIva: unitario !== null && neto !== null && neto <= unitario ? neto : null }
 }
 
 function numeroPedido() {
@@ -107,7 +133,8 @@ async function leerCatalogo(url) {
     const json = await r.json()
     /* Combos de ML aprobados en el ERP (`combos`, 17/11): mismo id en el carrito,
        precio calculado por el ERP con sus componentes. */
-    return new Map([...(json.products || []), ...(json.combos || []).map((c) => ({ ...c, esCombo: true }))].map((p) => [String(p.id), p]))
+    const productos = new Map([...(json.products || []), ...(json.combos || []).map((c) => ({ ...c, esCombo: true }))].map((p) => [String(p.id), p]))
+    return { productos, cambio: json.usdSell ?? null }
   } catch (error) {
     console.error('[api/pedido] Catálogo no disponible, el pedido sigue con precio a confirmar:', error.message)
     return null
@@ -137,7 +164,7 @@ async function leerCuenta(cuentasUrl, autorizacion) {
   if (!token) return null
   try {
     const [cuenta, lista] = await Promise.all([leerJson(`${cuentasUrl}/me`, token), leerJson(`${cuentasUrl}/me/prices`, token)])
-    const precios = lista.priceTier && lista.priceTier !== 'GREMIO' ? new Map((lista.prices || []).map((x) => [String(x.id), x.price])) : null
+    const precios = lista.priceTier ? new Map((lista.prices || []).filter((x) => x && x.id).map((x) => [String(x.id), x])) : null
     return { cuenta, tier: lista.priceTier, link: lista.link, precios }
   } catch (error) {
     console.error('[api/pedido] No se pudo confirmar la cuenta del cliente; se usan los precios públicos:', error.message)
@@ -272,9 +299,10 @@ export default async function handler(req, res) {
   const [catalogo, sesion] = await Promise.all([leerCatalogo(catalogoUrl), leerCuenta(cuentasUrl, req.headers?.authorization)])
   /* Lista del cliente: su precio o, si no lo tiene en su lista, a confirmar (como lo vio) */
   const precios = sesion?.precios || null
+  const moneda = monedaDe(catalogo?.productos, precios)
   const lineas = limpios.map((i) => {
-    const p = catalogo?.get(i.id)
-    const unitario = precios ? aCentavos(precios.get(i.id)) : p ? aCentavos(p.price) : null
+    const p = catalogo?.productos.get(i.id)
+    const { unitario, unitarioSinIva } = preciosDe(precios ? precios.get(i.id) : p, moneda)
     return {
       cantidad: i.cantidad,
       nombre: p?.name || `Producto ${i.id}`,
@@ -285,11 +313,29 @@ export default async function handler(req, res) {
         : '',
       publicado: catalogo ? Boolean(p) : null,
       unitario,
+      unitarioSinIva,
       subtotal: unitario !== null ? unitario * i.cantidad : null,
+      subtotalSinIva: unitarioSinIva !== null ? unitarioSinIva * i.cantidad : null,
     }
   })
   const todosConPrecio = lineas.every((l) => l.subtotal !== null)
   const totalCentavos = lineas.reduce((s, l) => s + (l.subtotal || 0), 0)
+  /* En dolares: total sin IVA solo si cada linea con precio lo trae (como el carrito) */
+  const conPrecio = lineas.filter((l) => l.subtotal !== null)
+  const totalSinIvaCentavos =
+    moneda === 'USD' && conPrecio.length && conPrecio.every((l) => l.subtotalSinIva !== null)
+      ? conPrecio.reduce((s, l) => s + l.subtotalSinIva, 0)
+      : null
+  const cambioCentavos = moneda === 'USD' ? aCentavos(catalogo?.cambio) : null
+  const parcial = todosConPrecio ? '' : ' parcial'
+  /* Lineas de total, iguales en el HTML y en el texto plano. El correo sigue
+     con IVA (lo que se paga); en dolares suma el sin IVA y el cambio del dia.
+     En pesos, el mismo texto de siempre. */
+  const totales = [
+    `Total${parcial} con IVA: ${formatoCentavos(totalCentavos, moneda)}`,
+    totalSinIvaCentavos !== null ? `Total${parcial} sin IVA: ${formatoCentavos(totalSinIvaCentavos, 'USD')} + IVA` : null,
+    cambioCentavos !== null ? `Al cambio del día: U$D 1 = ${formatoCentavos(cambioCentavos)}` : null,
+  ].filter(Boolean)
 
   const numero = numeroPedido()
   const asunto = `Pedido web ${numero} — ${cliente.nombre}`
@@ -303,14 +349,14 @@ export default async function handler(req, res) {
       (l) => `<tr>
         <td style="padding:8px;border-bottom:1px solid #eee;font-size:14px;">${l.cantidad}</td>
         <td style="padding:8px;border-bottom:1px solid #eee;font-size:14px;">${escaparHtml(l.nombre)}${l.sku ? `<br><span style="color:#888;font-size:12px;">${escaparHtml(l.sku)}</span>` : ''}${l.componentes ? `<br><span style="color:#888;font-size:12px;">Combo: ${escaparHtml(l.componentes)}</span>` : ''}${l.publicado === false ? '<br><b style="color:#E2231A;font-size:12px;">No figura en el catálogo actual</b>' : ''}</td>
-        <td style="padding:8px;border-bottom:1px solid #eee;font-size:14px;text-align:right;white-space:nowrap;">${l.unitario !== null ? formatoCentavos(l.unitario) : 'A confirmar'}</td>
-        <td style="padding:8px;border-bottom:1px solid #eee;font-size:14px;text-align:right;white-space:nowrap;">${l.subtotal !== null ? formatoCentavos(l.subtotal) : 'A confirmar'}</td>
+        <td style="padding:8px;border-bottom:1px solid #eee;font-size:14px;text-align:right;white-space:nowrap;">${l.unitario !== null ? formatoCentavos(l.unitario, moneda) : 'A confirmar'}</td>
+        <td style="padding:8px;border-bottom:1px solid #eee;font-size:14px;text-align:right;white-space:nowrap;">${l.subtotal !== null ? formatoCentavos(l.subtotal, moneda) : 'A confirmar'}</td>
       </tr>`
     )
     .join('')
 
   const cuentaTienda = sesion?.error
-    ? 'Tenía sesión, pero el ERP no la confirmó: precios de lista Gremio. Verificar la lista del cliente.'
+    ? 'Tenía sesión, pero el ERP no la confirmó: precios públicos de la web. Verificar la lista del cliente.'
     : sesion
       ? [
           sesion.cuenta.name,
@@ -338,14 +384,16 @@ export default async function handler(req, res) {
   const html = `
   <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:640px;color:#111;">
     <h2 style="margin:0 0 4px;">${escaparHtml(asunto)}</h2>
-    <p style="margin:0 0 16px;color:#666;font-size:13px;">Pedido sin cobro: confirmar stock, precio y envío con el cliente.${precios ? ` <b>Precios de la lista ${escaparHtml(LISTAS[sesion.tier] || sesion.tier)} del cliente.</b>` : ''}${catalogo ? '' : ' <b style="color:#E2231A;">El catálogo no respondió: todos los precios quedan a confirmar.</b>'}</p>
+    <p style="margin:0 0 16px;color:#666;font-size:13px;">Pedido sin cobro: confirmar stock, precio y envío con el cliente.${moneda === 'USD' ? ' <b>Precios en dólares con IVA, al cambio del día.</b>' : ''}${precios ? ` <b>Precios de la lista ${escaparHtml(LISTAS[sesion.tier] || sesion.tier)} del cliente.</b>` : ''}${catalogo ? '' : ' <b style="color:#E2231A;">El catálogo no respondió: todos los precios quedan a confirmar.</b>'}</p>
     <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
       <thead><tr style="text-align:left;color:#666;font-size:12px;text-transform:uppercase;">
         <th style="padding:8px;">Cant.</th><th style="padding:8px;">Producto</th><th style="padding:8px;text-align:right;">Unitario</th><th style="padding:8px;text-align:right;">Subtotal</th>
       </tr></thead>
       <tbody>${filasProductos}</tbody>
     </table>
-    <p style="font-size:16px;text-align:right;margin:0 0 20px;"><b>Total ${todosConPrecio ? '' : 'parcial '}con IVA: ${formatoCentavos(totalCentavos)}</b></p>
+    <div style="text-align:right;margin:0 0 20px;">${totales
+      .map((t, k) => (k === 0 ? `<p style="font-size:16px;margin:0 0 4px;"><b>${escaparHtml(t)}</b></p>` : `<p style="font-size:13px;color:#555;margin:0 0 2px;">${escaparHtml(t)}</p>`))
+      .join('')}</div>
     <table style="width:100%;border-collapse:collapse;">
       ${datos
         .map(
@@ -360,9 +408,9 @@ export default async function handler(req, res) {
     asunto,
     '',
     ...lineas.map(
-      (l) => `${l.cantidad} x ${l.nombre}${l.sku ? ` [${l.sku}]` : ''}${l.componentes ? ` (combo: ${l.componentes})` : ''} — ${l.subtotal !== null ? formatoCentavos(l.subtotal) : 'a confirmar'}`
+      (l) => `${l.cantidad} x ${l.nombre}${l.sku ? ` [${l.sku}]` : ''}${l.componentes ? ` (combo: ${l.componentes})` : ''} — ${l.subtotal !== null ? formatoCentavos(l.subtotal, moneda) : 'a confirmar'}`
     ),
-    `Total ${todosConPrecio ? '' : 'parcial '}con IVA: ${formatoCentavos(totalCentavos)}`,
+    ...totales,
     '',
     ...datos.map(([k, v]) => `${k}: ${v}`),
   ].join('\n')
@@ -405,5 +453,12 @@ export default async function handler(req, res) {
     )
   }
 
-  return res.status(200).json({ ok: true, numero, total: todosConPrecio ? totalCentavos / 100 : null })
+  /* `total`: con IVA (lo que se paga) en `moneda`; `totalSinIva`: solo en dolares */
+  return res.status(200).json({
+    ok: true,
+    numero,
+    moneda,
+    total: todosConPrecio ? totalCentavos / 100 : null,
+    totalSinIva: todosConPrecio && totalSinIvaCentavos !== null ? totalSinIvaCentavos / 100 : null,
+  })
 }

@@ -18,12 +18,13 @@ export function mensajePedido({ numero, lineas, cliente, lista }) {
     .filter((l) => l.producto)
     .map((l) => {
       /* Como en la tienda: sin IVA «+ IVA»; si el ERP no mando el sin IVA, el final con IVA */
+      const moneda = l.producto.moneda
       const precio =
         l.subtotal === null
           ? ' — precio a confirmar'
           : l.subtotalSinIva != null
-            ? ` — ${formatoPrecio(l.subtotalSinIva)} + IVA`
-            : ` — ${formatoPrecio(l.subtotal)} IVA incluido`
+            ? ` — ${formatoPrecio(l.subtotalSinIva, moneda)} + IVA`
+            : ` — ${formatoPrecio(l.subtotal, moneda)} IVA incluido`
       return `• ${l.cantidad} x ${l.producto.nombre}${l.producto.sku ? ` [${l.producto.sku}]` : ''}${precio}`
     })
   /* Total con IVA (lo que se paga), solo si todas las lineas tienen precio */
@@ -35,7 +36,7 @@ export function mensajePedido({ numero, lineas, cliente, lista }) {
   return [
     `Hola Control Red, quiero confirmar el pedido${numero ? ` ${numero}` : ''} hecho en ${EMPRESA.dominio}:`,
     ...filas,
-    total !== null ? `Total con IVA: ${formatoPrecio(total)}` : null,
+    total !== null ? `Total con IVA: ${formatoPrecio(total, conProducto[0].producto.moneda)}` : null,
     lista ? `Precios de mi lista ${lista} (cuenta de la tienda).` : null,
     cliente?.nombre ? `Nombre: ${cliente.nombre}` : null,
     cliente?.entrega ? `Entrega: ${cliente.entrega}` : null,

@@ -12,7 +12,9 @@ import { useCuenta } from '../cuenta/CuentaContext.jsx'
    el ERP, con la etiqueta «+ IVA» pegada al numero (se lee como parte del
    precio, como la unidad en un display de tablero). Lo que se cobra es el
    final con IVA: se ve completo en el resumen del carrito. Si el ERP no manda
-   el sin IVA, va el final con «IVA incluido» (respaldo honesto, sin calcular). */
+   el sin IVA, va el final con «IVA incluido» (respaldo honesto, sin calcular).
+   Moneda (02/12): dolares, «U$D 1.234,56 + IVA», al cambio del dia; con un
+   ERP viejo, pesos como antes. La da el catalogo (`producto.moneda`). */
 const TAM_PRECIO = {
   sm: 'text-sm',
   md: 'text-lg',
@@ -34,8 +36,8 @@ export function EtiquetaIva({ grande = false, className = '' }) {
  * «+ IVA»; si no, es el final y dice «IVA incluido». `apilar`: en telefono la
  * etiqueta va debajo del numero (listas angostas como el buscador).
  */
-export function Importe({ valor, masIva, tamano = 'md', apilar = false, className = '' }) {
-  const texto = formatoPrecio(valor)
+export function Importe({ valor, masIva, moneda = 'ARS', tamano = 'md', apilar = false, className = '' }) {
+  const texto = formatoPrecio(valor, moneda)
   if (!texto) return null
   return (
     <span
@@ -73,7 +75,7 @@ export function Precio({ producto, tamano = 'md', apilar = false, className = ''
   }
   return (
     <span className={`inline-block max-w-full ${className}`}>
-      <Importe valor={valor} masIva={producto.precioSinIva != null} tamano={tamano} apilar={apilar} />
+      <Importe valor={valor} masIva={producto.precioSinIva != null} moneda={producto.moneda} tamano={tamano} apilar={apilar} />
       {lista}
     </span>
   )
@@ -94,11 +96,11 @@ export function ResumenIva({ resumen, compacto = false, filas = null, tituloTota
           <>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="cr-muted">Subtotal sin IVA{resumen.unidades ? ` (${resumen.unidades} ${resumen.unidades === 1 ? 'unidad' : 'unidades'})` : ''}</dt>
-              <dd className="num font-semibold text-black dark:text-white">{formatoPrecio(resumen.subtotalSinIva)}</dd>
+              <dd className="num font-semibold text-black dark:text-white">{formatoPrecio(resumen.subtotalSinIva, resumen.moneda)}</dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="cr-muted">IVA</dt>
-              <dd className="num font-semibold text-black dark:text-white">{formatoPrecio(resumen.iva)}</dd>
+              <dd className="num font-semibold text-black dark:text-white">{formatoPrecio(resumen.iva, resumen.moneda)}</dd>
             </div>
           </>
         )}
@@ -106,7 +108,7 @@ export function ResumenIva({ resumen, compacto = false, filas = null, tituloTota
       </dl>
       <div className={`cr-total ${compacto ? 'mt-2.5' : 'mt-4'}`}>
         <span className="cr-total__cab">{tituloTotal}</span>
-        <span className={`num font-display font-bold text-black dark:text-white ${compacto ? 'text-2xl' : 'text-3xl'}`}>{formatoPrecio(resumen.total) || '$ 0'}</span>
+        <span className={`num font-display font-bold text-black dark:text-white ${compacto ? 'text-2xl' : 'text-3xl'}`}>{formatoPrecio(resumen.total ?? 0, resumen.moneda)}</span>
       </div>
     </div>
   )

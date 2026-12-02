@@ -17,6 +17,15 @@ import { arbolCategorias, indiceCategorias, rutaDeCategoria } from './categorias
  * (`/storefront/controlred/catalog`, la ruta elige la empresa). Nunca el de
  * REDVISION (`/storefront/catalog`), ni sus precios ni su stock.
  *
+ * Moneda (02/12, decision de la empresa): todo, salvo MercadoLibre, se vende
+ * en dolares + IVA al cambio del dia, tambien la web. Productos, combos y la
+ * lista con sesion traen `priceUsd` (con IVA, lo que se cobra) y
+ * `netPriceUsd` (sin IVA, lo que se muestra: «U$D 1.234,56 + IVA»); la raiz,
+ * `usdSell` (dolar del dia, de referencia). Si el ERP no manda ningun precio
+ * en dolares (version vieja o sin cotizacion), la tienda sigue en pesos
+ * (`price`/`netPrice`) como antes. Nunca mezcla monedas: en un catalogo en
+ * dolares, lo que no tiene precio en dolares queda en «Consultar precio».
+ *
  * Sin esa variable:
  *   - en desarrollo se usa un catalogo de demostracion (src/tienda/demo.js),
  *     marcado como tal en pantalla. Nunca entra al build de produccion.
@@ -56,7 +65,21 @@ function netoDe(neto, precio) {
   return n !== null && n <= precio ? n : null
 }
 
+/** 'USD' si alguna fila trae precio en dolares (`priceUsd`); si no, 'ARS'. */
+export function monedaDe(...listas) {
+  return listas.some((filas) => (filas || []).some((x) => aNumero(x?.priceUsd) !== null)) ? 'USD' : 'ARS'
+}
+
+/* `precio` (con IVA, lo que se cobra) y `precioSinIva` (el que se muestra) de
+   una fila del ERP, en la moneda del catalogo */
+function preciosDe(x, moneda) {
+  if (!x) return { precio: null, precioSinIva: null }
+  const precio = aNumero(moneda === 'USD' ? x.priceUsd : x.price)
+  return { precio, precioSinIva: netoDe(moneda === 'USD' ? x.netPriceUsd : x.netPrice, precio) }
+}
+
 export function normalizarCatalogo(crudo, { demo = false } = {}) {
+  const moneda = monedaDe(crudo.products, crudo.combos)
   const categorias = new Map((crudo.categories || []).map((c) => [c.slug, c]))
   const marcas = new Map((crudo.brands || []).map((m) => [m.slug, m]))
   const indice = indiceCategorias(crudo.categories)
@@ -84,7 +107,6 @@ export function normalizarCatalogo(crudo, { demo = false } = {}) {
       const marca = generico ? null : marcaErp
       const textoCategoria = rutaCategoria(p.category)
       const disponibilidad = DISPONIBILIDAD[p.availability] ? p.availability : 'a_pedido'
-      const precio = aNumero(p.price)
       return {
         id: String(p.id),
         slug: p.slug || slugify(`${p.name}-${p.sku || p.id}`),
@@ -97,9 +119,10 @@ export function normalizarCatalogo(crudo, { demo = false } = {}) {
         rutaCategoria: rutaDeCategoria(indice, p.category),
         linea: lineaDe(textoCategoria, p.name),
         imagen: p.imageUrl || null,
-        /* `precio` = final con IVA (lo que se cobra); `precioSinIva` = el que se muestra */
-        precio,
-        precioSinIva: netoDe(p.netPrice, precio),
+        /* `precio` = final con IVA (lo que se cobra); `precioSinIva` = el que se
+           muestra; en `moneda` (la del catalogo) */
+        ...preciosDe(p, moneda),
+        moneda,
         disponibilidad,
         destacado: Boolean(p.featured),
         specs: extraerSpecs(p),
@@ -128,7 +151,6 @@ export function normalizarCatalogo(crudo, { demo = false } = {}) {
       }))
       const primero = porIdProducto.get(componentes[0]?.id)
       const disponibilidad = DISPONIBILIDAD[c.availability] ? c.availability : 'a_pedido'
-      const precio = aNumero(c.price)
       return {
         id: String(c.id),
         slug: c.slug || slugify(`${c.name}-${c.id}`),
@@ -141,8 +163,8 @@ export function normalizarCatalogo(crudo, { demo = false } = {}) {
         linea: lineaDe(textoCategoria, c.name),
         imagen: c.imageUrl || primero?.imagen || null,
         imagenes: Array.isArray(c.images) ? c.images : [],
-        precio,
-        precioSinIva: netoDe(c.netPrice, precio),
+        ...preciosDe(c, moneda),
+        moneda,
         disponibilidad,
         destacado: false,
         specs: extraerSpecs({ name: c.name, description: c.description || '' }),
@@ -172,6 +194,9 @@ export function normalizarCatalogo(crudo, { demo = false } = {}) {
     nombresCategoria: new Map([...indice.values()].map((c) => [c.slug, c.nombre])),
     categorias: arbolCategorias(indice, todos),
     motor: indexar(todos),
+    moneda,
+    /* Dolar vendedor del dia, solo de referencia («hoy U$D 1 = $ X») */
+    cambio: moneda === 'USD' ? aNumero(crudo.usdSell) : null,
     actualizado: crudo.updatedAt || null,
     demo,
   }
@@ -191,35 +216,32 @@ function conProductos(datos, productos) {
 }
 
 /**
- * Precios de la lista del cliente con sesion, superpuestos por id al catalogo
- * publico (lista Gremio). `canal` = { etiqueta, precios: Map(id -> { precio,
- * precioSinIva }) } o null. Un producto sin precio en su lista queda en
- * «Consultar precio»: nunca se le muestra el precio Gremio como si fuera el
- * suyo (tampoco el sin IVA del Gremio).
+ * Precios de la lista del cliente con sesion (Gremio, Mayorista o
+ * Distribuidor), superpuestos por id al catalogo publico y en su moneda.
+ * Desde el 02/12 tambien Gremio: el publico ya no es siempre Gremio
+ * (Hikvision sale a su precio online). `canal` = { etiqueta, precios:
+ * Map(id -> fila del ERP) } o null. Un producto sin precio en su lista queda
+ * en «Consultar precio»: nunca se le muestra el precio publico como si fuera
+ * el suyo (tampoco el sin IVA del publico).
  */
 export function conPreciosDeCanal(datos, canal) {
   if (!canal) return datos
   return conProductos(
     datos,
-    datos.productos.map((p) => {
-      const x = canal.precios.get(p.id)
-      return { ...p, precio: x?.precio ?? null, precioSinIva: x?.precioSinIva ?? null, canal: canal.etiqueta }
-    })
+    datos.productos.map((p) => ({ ...p, ...preciosDe(canal.precios.get(p.id), datos.moneda), canal: canal.etiqueta }))
   )
 }
 
 /**
- * Precios del ERP (`[{ id, price, netPrice }]`, strings decimales; `price` con
- * IVA, `netPrice` sin IVA o ausente) a Map(id -> { precio, precioSinIva }).
+ * Precios del ERP (`[{ id, price, netPrice, priceUsd, netPriceUsd }]`,
+ * strings decimales; con y sin IVA, en pesos y en dolares) a Map(id -> fila).
+ * La moneda la elige el catalogo al superponerlos (conPreciosDeCanal).
  */
 export function mapaDePrecios(lista) {
   return new Map(
     (lista || [])
-      .map((x) => {
-        const precio = aNumero(x.price)
-        return [String(x.id), { precio, precioSinIva: netoDe(x.netPrice, precio) }]
-      })
-      .filter(([, v]) => v.precio !== null)
+      .filter((x) => x && x.id && (aNumero(x.price) !== null || aNumero(x.priceUsd) !== null))
+      .map((x) => [String(x.id), x])
   )
 }
 

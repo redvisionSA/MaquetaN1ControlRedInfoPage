@@ -86,7 +86,12 @@ function Confirmacion({ pedido }) {
         </p>
         {pedido.total !== null && (
           <p className="mt-4 text-sm text-black/80 dark:text-white/85">
-            Total estimado: <strong className="num font-display text-lg">{formatoPrecio(pedido.total)}</strong> con IVA
+            Total estimado: <strong className="num font-display text-lg">{formatoPrecio(pedido.total, pedido.moneda)}</strong> con IVA
+            {pedido.moneda === 'USD' && (
+              <span className="cr-muted block text-xs">
+                {pedido.totalSinIva !== null ? `${formatoPrecio(pedido.totalSinIva, 'USD')} + IVA, ` : ''}en dólares al cambio del día
+              </span>
+            )}
           </p>
         )}
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
@@ -173,6 +178,9 @@ export default function Carrito() {
       setPedido({
         numero: r.numero,
         total: typeof r.total === 'number' ? r.total : null,
+        /* El servidor dice en que moneda puso el precio: dolares o, con un ERP viejo, pesos */
+        moneda: r.moneda === 'USD' ? 'USD' : 'ARS',
+        totalSinIva: typeof r.totalSinIva === 'number' ? r.totalSinIva : null,
         mensaje: mensajePedido({ numero: r.numero, lineas: validas, cliente: { nombre: d.nombre, entrega: textoEntrega }, lista: canal?.etiqueta }),
       })
       vaciar()
@@ -337,6 +345,9 @@ export default function Carrito() {
               </div>
               <p className="cr-muted mt-1 text-xs">
                 {canal ? `Precios de tu lista ${canal.etiqueta}. ` : ''}
+                {resumen.moneda === 'USD'
+                  ? `En dólares, al cambio del día${resumen.cambio ? ` (hoy U$D 1 = ${formatoPrecio(resumen.cambio)})` : ''}. `
+                  : ''}
                 {resumen.iva !== null ? 'El total ya suma el IVA.' : 'IVA incluido.'}
                 {resumen.hayAConfirmar ? ' Incluye productos con precio a confirmar.' : ''}
               </p>

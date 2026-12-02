@@ -74,13 +74,13 @@ export default function LineaCarrito({ linea, onNavegar, compacta = false }) {
           {producto.sku && <span className="mr-2">Cód. {producto.sku}</span>}
           {producto.precio === null
             ? 'Precio a confirmar'
-            : `${formatoPrecio(precioVisible(producto))} ${producto.precioSinIva != null ? '+ IVA' : 'IVA incluido'} c/u`}
+            : `${formatoPrecio(precioVisible(producto), producto.moneda)} ${producto.precioSinIva != null ? '+ IVA' : 'IVA incluido'} c/u`}
         </p>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
           <Cantidad valor={cantidad} onCambiar={(n) => cambiarCantidad(producto.id, n)} etiqueta={`Cantidad de ${producto.nombre}`} />
           <div className="flex items-center gap-1">
             {subtotal !== null ? (
-              <Importe valor={subtotalSinIva ?? subtotal} masIva={subtotalSinIva !== null} tamano="sm" className="justify-end" />
+              <Importe valor={subtotalSinIva ?? subtotal} masIva={subtotalSinIva !== null} moneda={producto.moneda} tamano="sm" className="justify-end" />
             ) : (
               <span className="font-display text-sm font-bold text-black dark:text-white">A confirmar</span>
             )}

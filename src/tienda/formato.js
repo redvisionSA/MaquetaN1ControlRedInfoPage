@@ -12,9 +12,17 @@ const ARS_CENTAVOS = new Intl.NumberFormat('es-AR', {
   maximumFractionDigits: 2,
 })
 
-/** Precio para mostrar. El calculo real lo hace siempre el servidor. */
-export function formatoPrecio(valor) {
+/* Dolares como en la planilla de precios: «U$D 1.234,56» */
+const USD = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+/**
+ * Precio para mostrar. El calculo real lo hace siempre el servidor.
+ * `moneda`: la del catalogo (`datos.moneda`, `producto.moneda`): 'USD' desde
+ * el 02/12 («U$D 1.234,56») o 'ARS' con un ERP viejo («$ 1.234»).
+ */
+export function formatoPrecio(valor, moneda = 'ARS') {
   if (valor === null || valor === undefined || Number.isNaN(valor)) return null
+  if (moneda === 'USD') return `U$D ${USD.format(valor)}`
   return Number.isInteger(valor) ? ARS_ENTERO.format(valor) : ARS_CENTAVOS.format(valor)
 }
 

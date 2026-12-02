@@ -48,7 +48,8 @@ function useEsquemaProducto(producto) {
         producto.precio !== null && !producto.canal
           ? {
               '@type': 'Offer',
-              priceCurrency: 'ARS',
+              /* Con IVA, como se cobra; en dolares desde el 02/12 */
+              priceCurrency: producto.moneda === 'USD' ? 'USD' : 'ARS',
               price: producto.precio,
               availability: ESQUEMA_DISPONIBILIDAD[producto.disponibilidad],
               url: window.location.href,
@@ -133,7 +134,7 @@ export default function Producto() {
   usePagina({
     titulo: producto?.nombre || 'Producto',
     descripcion: producto
-      ? `${producto.nombre}${producto.marca ? ` de ${producto.marca.nombre}` : ''}. ${producto.precio !== null && !producto.canal ? `${formatoPrecio(producto.precio)} con IVA. ` : ''}Envío a todo el país y asesoramiento técnico.`
+      ? `${producto.nombre}${producto.marca ? ` de ${producto.marca.nombre}` : ''}. ${producto.precio !== null && !producto.canal ? `${formatoPrecio(producto.precio, producto.moneda)} con IVA. ` : ''}Envío a todo el país y asesoramiento técnico.`
       : undefined,
   })
   useEsquemaProducto(producto)
@@ -258,6 +259,9 @@ export default function Producto() {
             <div className="mt-5 border-t cr-hairline pt-5">
               <Precio producto={producto} tamano="lg" />
               <p className="cr-muted mt-1 text-xs">
+                {producto.precio !== null && producto.moneda === 'USD' && (
+                  <>Precio en dólares, al cambio del día{catalogo.datos.cambio ? ` (hoy U$D 1 = ${formatoPrecio(catalogo.datos.cambio)})` : ''}. </>
+                )}
                 {producto.precio === null
                   ? 'Precio según cantidad y proyecto: un asesor te lo cotiza.'
                   : producto.precioSinIva != null

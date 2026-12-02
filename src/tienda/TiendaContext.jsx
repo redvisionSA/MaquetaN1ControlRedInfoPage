@@ -163,9 +163,12 @@ export function TiendaProvider({ children }) {
       total: totalC / 100,
       subtotalSinIva: desglose ? sinIvaC / 100 : null,
       iva: desglose ? (totalC - sinIvaC) / 100 : null,
+      /* Moneda del catalogo (dolares o, con un ERP viejo, pesos) y dolar del dia */
+      moneda: catalogo.datos.moneda,
+      cambio: catalogo.datos.cambio,
       hayAConfirmar: lineas.some((l) => l.subtotal === null),
     }
-  }, [carrito, lineas])
+  }, [carrito, lineas, catalogo.datos])
 
   const valor = useMemo(
     () => ({

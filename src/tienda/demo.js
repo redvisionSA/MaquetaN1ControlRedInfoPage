@@ -11,6 +11,11 @@
  * lo elimina del build de produccion.
  */
 
+/* Dolar ficticio de la demostracion: los precios en dolares (contrato del
+   02/12) salen del de pesos; la tienda nunca hace esta cuenta. */
+const DOLAR_DEMO = 1450
+const usd = (pesos, iva = 0) => (pesos === null ? null : (pesos / DOLAR_DEMO / (1 + iva / 100)).toFixed(2))
+
 const P = (id, name, brand, category, price, availability, extra = {}) => ({
   id: `demo-${id}`,
   slug: `demo-${id}`,
@@ -26,6 +31,8 @@ const P = (id, name, brand, category, price, availability, extra = {}) => ({
      defecto, 10,5 % con `iva: 10.5`); la tienda nunca hace esta cuenta.
      `sinNeto: true` simula un ERP viejo: sin el campo (respaldo «IVA incluido»). */
   ...(extra.sinNeto ? {} : { netPrice: price === null ? null : (price / (1 + (extra.iva ?? 21) / 100)).toFixed(2) }),
+  priceUsd: usd(price),
+  ...(extra.sinNeto ? {} : { netPriceUsd: usd(price, extra.iva ?? 21) }),
   availability,
   featured: Boolean(extra.featured),
 })
@@ -33,6 +40,7 @@ const P = (id, name, brand, category, price, availability, extra = {}) => ({
 export default {
   company: 'CR',
   currency: 'ARS',
+  usdSell: DOLAR_DEMO.toFixed(2),
   updatedAt: new Date().toISOString(),
   brands: [
     { slug: 'hikvision', name: 'Hikvision' },
@@ -107,6 +115,8 @@ export default {
       images: [],
       price: '420000.00',
       netPrice: '347107.44',
+      priceUsd: usd(420000),
+      netPriceUsd: usd(420000, 21),
       availability: 'disponible',
       components: [
         { id: 'demo-3', slug: 'demo-3', sku: 'DEMO-0003', name: 'Cámara Turbo HD bullet 2 MP con infrarrojo 30 m', qty: 4 },

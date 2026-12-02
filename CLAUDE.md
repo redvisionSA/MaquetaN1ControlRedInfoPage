@@ -32,6 +32,17 @@ de la tienda de REDVISION (repo `RedvisionWeb`, rama `claude/stock-sesion`). Se 
   incluido» y el resumen solo con el total. Quedan **con IVA** a propósito: JSON-LD `offers.price` y la meta
   description de la ficha (el precio real a pagar), `api/pedido.js` y su correo, el total de la confirmación
   y la línea «Total con IVA» del WhatsApp; las líneas del WhatsApp dicen «$ X + IVA».
+- **En dólares + IVA al cambio del día** (02/12/2026, decisión de la empresa: todo, salvo
+  MercadoLibre, se vende en USD + IVA, también la web). El ERP manda `priceUsd`/`netPriceUsd` en
+  `products[]`, `combos[]` y `me/prices`, y `usdSell` en la raíz; `catalogo.js` elige la moneda **por
+  catálogo** (`datos.moneda`, `producto.moneda`) y llena `precio`/`precioSinIva` con los de dólares, así
+  que todas las reglas de arriba siguen igual: se ve «U$D 56,98 + IVA» y se cobra el con IVA.
+  `formatoPrecio(valor, moneda)`; el dólar del día de referencia («hoy U$D 1 = $ X») en la ficha y el
+  carrito. **Sin ningún `priceUsd`** (ERP viejo o sin cotización) todo sigue en pesos como antes;
+  **nunca se mezclan monedas** (en dólares, lo que no tiene dólares = «Consultar precio»). Con sesión,
+  `me/prices` se superpone **para todas las listas, también Gremio** (el público ya no es siempre
+  Gremio: Hikvision sale a su precio online). `api/pedido.js` cotiza igual y responde `moneda`, `total`
+  (con IVA) y `totalSinIva`; el correo suma el sin IVA y el cambio del día.
 - **Límite entre empresas**: la tienda lee solo `/storefront/controlred/catalog` y `/shop/controlred`.
   Nunca datos, precios, stock ni marca de REDVISION.
 - **WebGL solo en el inicio** (`src/vitrina/montar.js` se importa dinámicamente desde `Inicio.jsx`).
@@ -154,10 +165,12 @@ Control Red (pregunta frecuente); el hero dejó de prometer macroproyectos.
 
 ## ERP
 - Catálogo: `GET https://api-erp.redvision.com.ar/storefront/controlred/catalog`, **en producción**
-  desde el 16/11 (1574 productos al probar; precio = Gremio de CR con IVA; disponibilidad de los
-  depósitos MAIN de CR). Contrato: `docs/CATALOGO_API.md`. CORS solo para controlred.com.ar/www.
+  desde el 16/11 (1574 productos al probar; precio = Gremio de CR, Hikvision a su precio online;
+  disponibilidad de los depósitos MAIN de CR). Contrato: `docs/CATALOGO_API.md`. CORS solo para
+  controlred.com.ar/www.
 - Cuentas: `/shop/controlred` (encendidas: `me` responde 401 sin token).
 - **`netPrice`** (17/11, aditivo): precio sin IVA calculado por el ERP en `products[]`, `combos[]` y `me/prices` (ver la regla de precios arriba).
+- **`priceUsd`/`netPriceUsd`/`usdSell`** (02/12, aditivo, commit `de928c2a` del ERP): precios en dólares con y sin IVA y el dólar del día; la tienda vende en dólares (ver arriba). Pueden no estar todavía en producción: sin ellos la tienda sigue en pesos.
 - **Combos de MercadoLibre** (17/11, contrato v2, aditivo): el catálogo trae `combos[]` (los aprobó una persona en el ERP, «Ofertas en la web»; precio = suma de sus productos a Gremio con IVA, calculado por el ERP). `catalogo.js` los suma como productos con `combo.componentes` (carrito, favoritos, búsqueda, categoría); la ficha lista lo que trae; `api/pedido.js` los busca en `combos` y el correo detalla el combo. Sin enlace a ML.
 - En desarrollo: `.env.development.local` (no versionado, solo lo lee `npm run dev`) con
   `VITE_CATALOGO_URL=/erp/storefront/controlred/catalog` y `VITE_CUENTAS_URL=/erp/shop/controlred`

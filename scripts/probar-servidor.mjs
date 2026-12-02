@@ -46,20 +46,35 @@ function d1() {
 }
 
 // --- fetch simulado: catalogo de CR y Resend
+// ERP del 02/12: precios en dolares (priceUsd con IVA, netPriceUsd sin IVA) y el dolar del dia.
+// `erpViejo` = true simula el ERP anterior (solo pesos): el pedido tiene que seguir en pesos.
+let erpViejo = false
+const LISTA_GREMIO = { priceTier: 'GREMIO', prices: [{ id: 'p1', price: '100000.00', netPrice: '82644.63', priceUsd: '70.00', netPriceUsd: '57.85' }] }
+let listaSesion = LISTA_GREMIO
+const sinDolares = ({ priceUsd, netPriceUsd, ...x }) => x
 const correos = []
 const pedidosUrl = []
 globalThis.fetch = async (url, op = {}) => {
   pedidosUrl.push(String(url))
   if (String(url).includes('/storefront/controlred/catalog')) {
-    return new Response(JSON.stringify({ products: [
-      { id: 'p1', name: 'Cámara ColorVu', sku: 'DS-1', price: '100000.00' },
-      { id: 'p2', name: 'NVR 8', sku: 'DS-2', price: '250000.50' },
-    ], combos: [
-      { id: 'c1', name: 'Kit 4 cámaras + NVR', price: '640000.00', components: [{ id: 'p1', sku: 'DS-1', name: 'Cámara ColorVu', qty: 4 }, { id: 'p2', sku: 'DS-2', name: 'NVR 8', qty: 1 }] },
-    ] }), { status: 200 })
+    const products = [
+      { id: 'p1', name: 'Cámara ColorVu', sku: 'DS-1', price: '100000.00', netPrice: '82644.63', priceUsd: '70.00', netPriceUsd: '57.85' },
+      { id: 'p2', name: 'NVR 8', sku: 'DS-2', price: '250000.50', netPrice: '206611.98', priceUsd: '175.00', netPriceUsd: '144.63' },
+      // Sin cotizacion para este producto: en un catalogo en dolares queda a confirmar (nunca en pesos)
+      { id: 'p3', name: 'Fuente 12 V', sku: 'FU-1', price: '15000.00', priceUsd: null, netPriceUsd: null },
+    ]
+    const combos = [
+      { id: 'c1', name: 'Kit 4 cámaras + NVR', price: '640000.00', priceUsd: '455.00', netPriceUsd: '376.03', components: [{ id: 'p1', sku: 'DS-1', name: 'Cámara ColorVu', qty: 4 }, { id: 'p2', sku: 'DS-2', name: 'NVR 8', qty: 1 }] },
+    ]
+    return new Response(
+      JSON.stringify(erpViejo ? { products: products.map(sinDolares), combos: combos.map(sinDolares) } : { usdSell: '1428.57', products, combos }),
+      { status: 200 }
+    )
   }
   if (String(url).endsWith('/shop/controlred/me')) return new Response(JSON.stringify({ name: 'Ana SRL', email: 'ANA@ejemplo.com', username: '30111' }), { status: 200 })
-  if (String(url).endsWith('/shop/controlred/me/prices')) return new Response(JSON.stringify({ priceTier: 'GREMIO', prices: [] }), { status: 200 })
+  if (String(url).endsWith('/shop/controlred/me/prices')) {
+    return new Response(JSON.stringify(erpViejo ? { ...listaSesion, prices: listaSesion.prices.map(sinDolares) } : listaSesion), { status: 200 })
+  }
   if (String(url).includes('api.resend.com')) { correos.push(JSON.parse(op.body)); return new Response('{}', { status: 200 }) }
   throw new Error('URL inesperada ' + url)
 }
@@ -91,9 +106,16 @@ const cliente = { nombre: 'Ana', telefono: '1122334455', email: 'ana@ejemplo.com
   assert.equal(x.r.code, 200, JSON.stringify(x.r.body))
   assert.match(x.r.body.numero, /^CR-W-\d{6}-[0-9A-F]{5}$/)
   assert.equal(x.r.body.total, null) // hay una linea sin precio (no figura en el catalogo)
+  assert.equal(x.r.body.moneda, 'USD')
   const correo = correos.at(-1)
   assert.equal(correo.to[0], 'ventasgremio@controlred.com.ar')
-  assert.match(correo.html, /\$\s?200\.000,00/)
+  // En dolares con IVA (2 x 70), el sin IVA (2 x 57,85) y el cambio de referencia
+  assert.match(correo.html, /U\$D 140,00/)
+  assert.match(correo.text, /2 x Cámara ColorVu \[DS-1\] — U\$D 140,00\n/)
+  assert.match(correo.text, /Total parcial con IVA: U\$D 140,00/)
+  assert.match(correo.text, /Total parcial sin IVA: U\$D 115,70 \+ IVA/)
+  assert.match(correo.text, /Al cambio del día: U\$D 1 = \$\s?1\.428,57/)
+  assert.doesNotMatch(correo.text, /200\.000/, 'nunca mezcla pesos en un pedido en dolares')
   assert.match(correo.html, /No figura en el catálogo actual/)
   assert.ok(pedidosUrl.some((u) => u.includes('/storefront/controlred/catalog')))
   assert.ok(!pedidosUrl.some((u) => /\/storefront\/catalog|\/shop\/redvision/.test(u)), 'nunca lee datos de RV')
@@ -105,11 +127,75 @@ const cliente = { nombre: 'Ana', telefono: '1122334455', email: 'ana@ejemplo.com
   const x = res()
   await pedido({ method: 'POST', headers: {}, env: { RESEND_API_KEY: 'test' }, body: JSON.stringify({ cliente, items: [{ id: 'c1', cantidad: 2, precio: 1 }] }) }, x)
   assert.equal(x.r.code, 200, JSON.stringify(x.r.body))
-  assert.equal(x.r.body.total, 1280000)
+  assert.equal(x.r.body.moneda, 'USD')
+  assert.equal(x.r.body.total, 910) // 2 x 455,00 con IVA
+  assert.equal(x.r.body.totalSinIva, 752.06) // 2 x 376,03
   const correo = correos.at(-1)
   assert.match(correo.html, /Kit 4 cámaras \+ NVR/)
   assert.match(correo.html, /Combo: 4 × DS-1 \+ 1 × DS-2/)
   assert.match(correo.text, /\(combo: 4 × DS-1 \+ 1 × DS-2\)/)
+}
+
+// 2c) Pedido en dolares, centavos exactos; un producto sin precio en dolares queda a confirmar
+{
+  const x = res()
+  await pedido({ method: 'POST', headers: {}, env: { RESEND_API_KEY: 'test' }, body: JSON.stringify({ cliente, items: [{ id: 'p1', cantidad: 3 }, { id: 'p2', cantidad: 1 }] }) }, x)
+  assert.equal(x.r.body.moneda, 'USD')
+  assert.equal(x.r.body.total, 385) // 3 x 70 + 175
+  assert.equal(x.r.body.totalSinIva, 318.18) // 3 x 57,85 + 144,63
+  assert.match(correos.at(-1).text, /Total sin IVA: U\$D 318,18 \+ IVA/)
+  assert.match(correos.at(-1).text, /Total con IVA: U\$D 385,00/)
+  const y = res()
+  await pedido({ method: 'POST', headers: {}, env: { RESEND_API_KEY: 'test' }, body: JSON.stringify({ cliente, items: [{ id: 'p3', cantidad: 1 }] }) }, y)
+  assert.equal(y.r.body.total, null)
+  assert.match(correos.at(-1).text, /1 x Fuente 12 V \[FU-1\] — a confirmar/)
+  assert.doesNotMatch(correos.at(-1).text, /15\.000/)
+}
+
+// 2d) ERP viejo (sin precios en dolares): sigue en pesos con IVA, el mismo correo de antes
+{
+  erpViejo = true
+  const x = res()
+  await pedido({ method: 'POST', headers: {}, env: { RESEND_API_KEY: 'test' }, body: JSON.stringify({ cliente, items: [{ id: 'p1', cantidad: 2 }] }) }, x)
+  erpViejo = false
+  assert.equal(x.r.code, 200, JSON.stringify(x.r.body))
+  assert.equal(x.r.body.moneda, 'ARS')
+  assert.equal(x.r.body.total, 200000)
+  assert.equal(x.r.body.totalSinIva, null)
+  assert.match(correos.at(-1).html, /\$\s?200\.000,00/)
+  assert.match(correos.at(-1).text, /2 x Cámara ColorVu \[DS-1\] — \$\s?200\.000,00\n/)
+  assert.match(correos.at(-1).text, /Total con IVA: \$\s?200\.000,00/)
+  assert.doesNotMatch(correos.at(-1).text, /U\$D/)
+}
+
+// 2e) Con sesion, la lista del cliente en dolares (Mayorista); lo que no esta en su lista, a confirmar
+{
+  listaSesion = { priceTier: 'MAYORISTA', prices: [{ id: 'p1', price: '90000.00', priceUsd: '60.50', netPriceUsd: '50.00' }] }
+  const x = res()
+  await pedido({
+    method: 'POST',
+    headers: { authorization: 'Bearer token-de-prueba-123' },
+    env: { RESEND_API_KEY: 'test' },
+    body: JSON.stringify({ cliente, items: [{ id: 'p1', cantidad: 2 }, { id: 'p2', cantidad: 1 }] }),
+  }, x)
+  listaSesion = LISTA_GREMIO
+  assert.equal(x.r.code, 200, JSON.stringify(x.r.body))
+  assert.equal(x.r.body.moneda, 'USD')
+  assert.equal(x.r.body.total, null) // p2 no esta en su lista
+  assert.match(correos.at(-1).text, /2 x Cámara ColorVu \[DS-1\] — U\$D 121,00\n/)
+  assert.match(correos.at(-1).text, /1 x NVR 8 \[DS-2\] — a confirmar/)
+  assert.match(correos.at(-1).html, /lista Mayorista del cliente/)
+}
+
+// 2f) Con sesion Gremio tambien manda su lista (el publico de Hikvision es el precio online)
+{
+  listaSesion = { priceTier: 'GREMIO', prices: [{ id: 'p2', price: '200000.00', priceUsd: '145.20', netPriceUsd: '120.00' }] }
+  const x = res()
+  await pedido({ method: 'POST', headers: { authorization: 'Bearer token-de-prueba-123' }, env: { RESEND_API_KEY: 'test' }, body: JSON.stringify({ cliente, items: [{ id: 'p2', cantidad: 1 }] }) }, x)
+  listaSesion = LISTA_GREMIO
+  assert.equal(x.r.body.total, 145.2)
+  assert.equal(x.r.body.totalSinIva, 120)
+  assert.match(correos.at(-1).html, /lista Gremio del cliente/)
 }
 
 // 3) evento: el navegador no puede declarar "pedido"; ids fuera del catalogo no cuentan

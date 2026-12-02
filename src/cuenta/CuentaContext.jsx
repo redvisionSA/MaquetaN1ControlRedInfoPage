@@ -12,9 +12,11 @@ import { mapaDePrecios, stockDeSesion } from '../tienda/catalogo.js'
  * y se confirma contra el ERP (GET me); si el ERP la rechaza, se olvida. Ver
  * sesion.js para el manejo de los tokens.
  *
- * `canal`: precios de la lista del cliente cuando no es Gremio (el catalogo
- * publico ya es Gremio). { tier, etiqueta, precios: Map(id -> { precio, precioSinIva }) } o
- * null. Los superpone TiendaContext sobre el catalogo.
+ * `canal`: precios de la lista del cliente (Gremio, Mayorista o
+ * Distribuidor). Desde el 02/12 tambien Gremio: el catalogo publico ya no es
+ * siempre Gremio (Hikvision sale a su precio online) y con sesion cada
+ * cliente ve su lista. { tier, etiqueta, precios: Map(id -> fila del ERP) } o
+ * null. Los superpone TiendaContext sobre el catalogo, en su moneda.
  *
  * `stock`: cuantas hay de cada producto (GET me/stock), solo con sesion y
  * para todos los canales: Map(id -> { unidades, mas }) o null. El ERP la
@@ -65,17 +67,17 @@ export function CuentaProvider({ children }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  /* Precios de su lista: solo si no es Gremio. Si fallan, se ven los publicos. */
+  /* Precios de su lista, la que sea. Si fallan, se ven los publicos. */
   const tier = cuenta?.priceTier
   const quien = cuenta ? cuenta.username || cuenta.email : null
   useEffect(() => {
     setCanal(null)
-    if (!quien || !tier || tier === 'GREMIO') return undefined
+    if (!quien || !tier) return undefined
     let vivo = true
     sesion
       .conSesion((token) => pedir('me/prices', { metodo: 'GET', token }))
       .then((r) => {
-        if (vivo && r?.priceTier && r.priceTier !== 'GREMIO') {
+        if (vivo && r?.priceTier) {
           setCanal({ tier: r.priceTier, etiqueta: LISTAS[r.priceTier] || r.priceTier, precios: mapaDePrecios(r.prices) })
         }
       })

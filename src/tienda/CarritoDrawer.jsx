@@ -130,6 +130,7 @@ export default function CarritoDrawer() {
           <div className="pb-safe border-t cr-hairline px-5 pt-4">
             <ResumenIva resumen={resumen} compacto />
             <p className="cr-muted mb-3 mt-1 text-xs">
+              {resumen.moneda === 'USD' ? 'En dólares, al cambio del día. ' : ''}
               {resumen.hayAConfirmar ? 'Hay productos con precio a confirmar. ' : ''}El envío se cotiza al confirmar.
             </p>
             <Link to="/carrito" className="cr-btn-primary w-full">
