@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "probar": "node scripts/probar-servidor.mjs"
+    "probar": "node scripts/probar-servidor.mjs && node --test scripts/probar-seo.mjs"
   },
   "dependencies": {
     "gsap": "3.12.5",

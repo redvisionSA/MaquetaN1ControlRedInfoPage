@@ -340,11 +340,13 @@ const PREGUNTAS = [
     ),
   },
   {
-    p: '¿Son distribuidores oficiales de Hikvision?',
+    /* La misma pregunta y respuesta que el FAQPage de index.html (18/12: una sola frase sobre Hikvision en todo el sitio) */
+    p: '¿Qué relación tienen con Hikvision?',
     r: (
       <>
-        Trabajamos con tecnología <strong>Hikvision</strong> como respaldo tecnológico de nuestro catálogo de CCTV y videovigilancia, incluyendo{' '}
-        <strong>cámaras IP</strong>, cámaras analógicas y HD, y grabadores <strong>DVR y NVR</strong>.
+        Control Red es <strong>Hik Tech Ambassador de Hikvision</strong>, una distinción del fabricante que tienen cuatro empresas de Argentina.
+        Comercializamos su línea de CCTV y videovigilancia: <strong>cámaras IP</strong>, cámaras analógicas y HD, y grabadores{' '}
+        <strong>DVR y NVR</strong>.
       </>
     ),
   },

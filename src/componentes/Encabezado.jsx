@@ -202,7 +202,7 @@ export default function Encabezado() {
     <div ref={raiz} className="contents">
       <div className="trust-bar">
         <div className="container">
-          <span>Distribuidor oficial de tecnología</span>
+          <span>Distribuidor mayorista de tecnología</span>
           <div className="trust-divider" />
           {/* La barra es azul en los dos temas: Hikvision va siempre en su version blanca */}
           <img src="/marcas/hikvision-blanco.svg" alt="Hikvision" width="157" height="21" />

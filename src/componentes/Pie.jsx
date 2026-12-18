@@ -83,7 +83,7 @@ export default function Pie() {
           <span>
             © {new Date().getFullYear()} Control Red — {EMPRESA.lema}.
           </span>
-          <span>Distribuidor oficial · Hik Tech Ambassador</span>
+          <span>Hik Tech Ambassador de Hikvision</span>
         </div>
       </div>
     </footer>
