@@ -52,6 +52,8 @@ let erpViejo = false
 const LISTA_GREMIO = { priceTier: 'GREMIO', prices: [{ id: 'p1', price: '100000.00', netPrice: '82644.63', priceUsd: '70.00', netPriceUsd: '57.85' }] }
 let listaSesion = LISTA_GREMIO
 const sinDolares = ({ priceUsd, netPriceUsd, ...x }) => x
+const CUENTA_ANA = { name: 'Ana SRL', email: 'ANA@ejemplo.com', username: '30111', loginName: 'ana-srl', test: false }
+let cuentaMe = CUENTA_ANA
 const correos = []
 const pedidosUrl = []
 globalThis.fetch = async (url, op = {}) => {
@@ -71,7 +73,7 @@ globalThis.fetch = async (url, op = {}) => {
       { status: 200 }
     )
   }
-  if (String(url).endsWith('/shop/controlred/me')) return new Response(JSON.stringify({ name: 'Ana SRL', email: 'ANA@ejemplo.com', username: '30111' }), { status: 200 })
+  if (String(url).endsWith('/shop/controlred/me')) return new Response(JSON.stringify(cuentaMe), { status: 200 })
   if (String(url).endsWith('/shop/controlred/me/prices')) {
     return new Response(JSON.stringify(erpViejo ? { ...listaSesion, prices: listaSesion.prices.map(sinDolares) } : listaSesion), { status: 200 })
   }
@@ -269,4 +271,70 @@ const cliente = { nombre: 'Ana', telefono: '1122334455', email: 'ana@ejemplo.com
   assert.equal(nuevos[1].to[0], 'ana@ejemplo.com')
   assert.match(nuevos[1].html, /Cámara ColorVu/)
 }
-console.log('OK: pedido, evento, popularidad y límites')
+
+// 9) Pedido de prueba pedido por el carrito (`prueba: true`): ni Ventas ni el cliente; sin casilla de pruebas, ningun correo
+{
+  const DB = d1()
+  const env = { RESEND_API_KEY: 'test', RESEND_FROM: 'Tienda <t@controlred.com.ar>', DB }
+  const antes = correos.length
+  const x = res()
+  await pedido({ method: 'POST', headers: { 'cf-connecting-ip': '7.7.7.7' }, env, body: JSON.stringify({ cliente, prueba: true, items: [{ id: 'p1', cantidad: 2 }] }) }, x)
+  assert.equal(x.r.code, 200, JSON.stringify(x.r.body))
+  assert.equal(x.r.body.prueba, true)
+  assert.match(x.r.body.numero, /^PRUEBA-\d{6}-[0-9A-F]{5}$/)
+  assert.equal(x.r.body.moneda, 'USD')
+  assert.equal(x.r.body.total, 140)
+  assert.equal(correos.length - antes, 0, 'sin PEDIDOS_PRUEBA_EMAIL_DESTINO no sale ningun correo')
+  assert.equal(DB.filas.length, 0, 'un pedido de prueba no suma popularidad')
+}
+
+// 10) Con casilla de pruebas: un solo correo, a esa casilla, con [PRUEBA] en el asunto
+{
+  const env = { RESEND_API_KEY: 'test', RESEND_FROM: 'Tienda <t@controlred.com.ar>', PEDIDOS_PRUEBA_EMAIL_DESTINO: 'pruebas@controlred.com.ar' }
+  const antes = correos.length
+  const x = res()
+  await pedido({ method: 'POST', headers: { authorization: 'Bearer token-de-prueba-123' }, env, body: JSON.stringify({ cliente, prueba: true, items: [{ id: 'p1', cantidad: 1 }] }) }, x)
+  assert.equal(x.r.code, 200)
+  const nuevos = correos.slice(antes)
+  assert.equal(nuevos.length, 1)
+  assert.deepEqual(nuevos[0].to, ['pruebas@controlred.com.ar'])
+  assert.match(nuevos[0].subject, /^\[PRUEBA\] Pedido web PRUEBA-/)
+  assert.match(nuevos[0].html, /PEDIDO DE PRUEBA/)
+}
+
+// 11) La cuenta del ERP es de prueba (`test: true`) aunque el navegador no lo diga: nada a Ventas
+{
+  cuentaMe = { ...CUENTA_ANA, test: true }
+  const env = { RESEND_API_KEY: 'test', RESEND_FROM: 'Tienda <t@controlred.com.ar>' }
+  const antes = correos.length
+  const x = res()
+  await pedido({ method: 'POST', headers: { authorization: 'Bearer token-de-prueba-123' }, env, body: JSON.stringify({ cliente, items: [{ id: 'p1', cantidad: 1 }] }) }, x)
+  assert.equal(x.r.code, 200)
+  assert.equal(x.r.body.prueba, true)
+  assert.match(x.r.body.numero, /^PRUEBA-/)
+  assert.equal(correos.length - antes, 0)
+  // Sin RESEND_API_KEY el pedido de prueba igual responde ok
+  const y = res()
+  await pedido({ method: 'POST', headers: { authorization: 'Bearer token-de-prueba-123' }, env: {}, body: JSON.stringify({ cliente, items: [{ id: 'p1', cantidad: 1 }] }) }, y)
+  assert.equal(y.r.code, 200, JSON.stringify(y.r.body))
+  assert.equal(y.r.body.prueba, true)
+  cuentaMe = CUENTA_ANA
+  const z = res()
+  await pedido({ method: 'POST', headers: {}, env: {}, body: JSON.stringify({ cliente, prueba: true, items: [{ id: 'p2', cantidad: 1 }] }) }, z)
+  assert.equal(z.r.code, 200)
+  assert.equal(z.r.body.total, 175)
+}
+
+// 12) Cuenta real con sesion: el correo a Ventas dice el usuario de la tienda y no es prueba
+{
+  const antes = correos.length
+  const x = res()
+  await pedido({ method: 'POST', headers: { authorization: 'Bearer token-de-prueba-123' }, env: { RESEND_API_KEY: 'test' }, body: JSON.stringify({ cliente, prueba: false, items: [{ id: 'p1', cantidad: 1 }] }) }, x)
+  assert.equal(x.r.body.prueba, undefined)
+  assert.match(x.r.body.numero, /^CR-W-/)
+  const nuevos = correos.slice(antes)
+  assert.equal(nuevos[0].to[0], 'ventasgremio@controlred.com.ar')
+  assert.match(nuevos[0].html, /usuario de la tienda ana-srl/)
+  assert.doesNotMatch(nuevos[0].subject, /PRUEBA/)
+}
+console.log('OK: pedido (también de prueba), evento, popularidad y límites')

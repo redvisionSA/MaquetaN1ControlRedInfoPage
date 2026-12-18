@@ -45,6 +45,16 @@
  *   CUENTAS_URL              base de las cuentas de la tienda en el ERP (si falta, VITE_CUENTAS_URL y
  *                            despues el de produccion)
  *   DB, POPULARIDAD_SAL      opcionales (D1 de popularidad; sin DB no se cuenta nada)
+ *   PEDIDOS_PRUEBA_EMAIL_DESTINO  opcional; unica casilla que recibe los pedidos de prueba
+ *
+ * Pedido de prueba (18/12, contrato de cuentas del ERP): si el cuerpo trae
+ * `prueba: true` o la cuenta leida del ERP (GET me) trae `test: true`, el
+ * pedido NO llega a Ventas ni al cliente. Si existe
+ * PEDIDOS_PRUEBA_EMAIL_DESTINO va solo ahi, con asunto «[PRUEBA] …»; si no,
+ * no se manda nada. Responde `{ ok, prueba: true, numero: 'PRUEBA-…', moneda,
+ * total }` aunque falte RESEND_API_KEY. No cuenta para la popularidad. El
+ * navegador puede pedir `prueba: true` sin sesion: solo le quita destinatarios
+ * a su propio pedido, nunca le agrega. Sigue el tope de pedidos por red.
  */
 
 import { registrar } from './_popularidad.js'
@@ -56,6 +66,7 @@ function configuracion(req) {
     apiKey: env.RESEND_API_KEY,
     destinatario: env.PEDIDOS_EMAIL_DESTINO || env.CONTACTO_EMAIL_DESTINO || 'ventasgremio@controlred.com.ar',
     remitente: env.RESEND_FROM || 'Control Red Web <onboarding@resend.dev>',
+    destinoPrueba: texto(env.PEDIDOS_PRUEBA_EMAIL_DESTINO, 160) || null,
     dominioVerificado: Boolean(env.RESEND_FROM),
     // El mismo endpoint publico que usa la tienda (src/tienda/catalogo.js): sin variable, el de produccion.
     catalogoUrl: env.CATALOGO_URL || env.VITE_CATALOGO_URL || 'https://api-erp.redvision.com.ar/storefront/controlred/catalog',
@@ -114,12 +125,12 @@ function preciosDe(x, moneda) {
   return { unitario, unitarioSinIva: unitario !== null && neto !== null && neto <= unitario ? neto : null }
 }
 
-function numeroPedido() {
+function numeroPedido(prueba = false) {
   const ahora = new Date()
   const ar = new Date(ahora.toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires' }))
   const fecha = `${String(ar.getFullYear()).slice(2)}${String(ar.getMonth() + 1).padStart(2, '0')}${String(ar.getDate()).padStart(2, '0')}`
   const azar = (globalThis.crypto?.randomUUID?.() || Math.random().toString(16).slice(2)).replace(/-/g, '').slice(0, 5).toUpperCase()
-  return `CR-W-${fecha}-${azar}`
+  return `${prueba ? 'PRUEBA' : 'CR-W'}-${fecha}-${azar}`
 }
 
 async function leerCatalogo(url) {
@@ -272,8 +283,11 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: 'El carrito está vacío.' })
   }
 
-  const { apiKey, destinatario, remitente, dominioVerificado, catalogoUrl, cuentasUrl } = configuracion(req)
-  if (!apiKey) {
+  const { apiKey, destinatario, destinoPrueba, remitente, dominioVerificado, catalogoUrl, cuentasUrl } = configuracion(req)
+  /* Sin la key no hay a quien mandarle un pedido real; uno de prueba de una
+     cuenta con sesion se decide despues de leer la cuenta */
+  const tokenEnviado = /^Bearer\s+\S/.test(String(req.headers?.authorization || ''))
+  if (!apiKey && cuerpo.prueba !== true && !tokenEnviado) {
     console.error('[api/pedido] Falta la variable RESEND_API_KEY.')
     return res.status(500).json({
       ok: false,
@@ -297,6 +311,15 @@ export default async function handler(req, res) {
   }
 
   const [catalogo, sesion] = await Promise.all([leerCatalogo(catalogoUrl), leerCuenta(cuentasUrl, req.headers?.authorization)])
+  /* Cuenta de prueba: la marca el ERP (`test`) o la pide el carrito */
+  const prueba = cuerpo.prueba === true || (Boolean(sesion) && !sesion.error && sesion.cuenta?.test === true)
+  if (!apiKey && !prueba) {
+    console.error('[api/pedido] Falta la variable RESEND_API_KEY.')
+    return res.status(500).json({
+      ok: false,
+      error: 'El envío de pedidos no está configurado todavía. Envialo por WhatsApp con el botón de abajo.',
+    })
+  }
   /* Lista del cliente: su precio o, si no lo tiene en su lista, a confirmar (como lo vio) */
   const precios = sesion?.precios || null
   const moneda = monedaDe(catalogo?.productos, precios)
@@ -337,8 +360,8 @@ export default async function handler(req, res) {
     cambioCentavos !== null ? `Al cambio del día: U$D 1 = ${formatoCentavos(cambioCentavos)}` : null,
   ].filter(Boolean)
 
-  const numero = numeroPedido()
-  const asunto = `Pedido web ${numero} — ${cliente.nombre}`
+  const numero = numeroPedido(prueba)
+  const asunto = `${prueba ? '[PRUEBA] ' : ''}Pedido web ${numero} — ${cliente.nombre}`
   const entregaTexto =
     cliente.entrega === 'envio'
       ? `Envío a ${cliente.direccion}, ${cliente.localidad}, ${cliente.provincia} (CP ${cliente.cp})`
@@ -360,7 +383,9 @@ export default async function handler(req, res) {
     : sesion
       ? [
           sesion.cuenta.name,
-          sesion.cuenta.username ? `usuario ${sesion.cuenta.username}` : 'sin cliente vinculado',
+          sesion.cuenta.loginName ? `usuario de la tienda ${sesion.cuenta.loginName}` : null,
+          sesion.cuenta.username ? `documento ${sesion.cuenta.username}` : 'sin cliente vinculado',
+          sesion.cuenta.test === true ? 'CUENTA DE PRUEBA' : null,
           sesion.cuenta.email,
           `lista ${LISTAS[sesion.tier] || sesion.tier}`,
           sesion.link === 'PENDING' ? 'vinculación pendiente de aprobar' : null,
@@ -384,6 +409,7 @@ export default async function handler(req, res) {
   const html = `
   <div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;max-width:640px;color:#111;">
     <h2 style="margin:0 0 4px;">${escaparHtml(asunto)}</h2>
+    ${prueba ? '<p style="margin:0 0 12px;padding:8px 10px;background:#FFF4D6;border:1px solid #B26B00;color:#5C3700;font-size:14px;"><b>PEDIDO DE PRUEBA</b>: no es un pedido real; no llegó a Ventas ni al cliente.</p>' : ''}
     <p style="margin:0 0 16px;color:#666;font-size:13px;">Pedido sin cobro: confirmar stock, precio y envío con el cliente.${moneda === 'USD' ? ' <b>Precios en dólares con IVA, al cambio del día.</b>' : ''}${precios ? ` <b>Precios de la lista ${escaparHtml(LISTAS[sesion.tier] || sesion.tier)} del cliente.</b>` : ''}${catalogo ? '' : ' <b style="color:#E2231A;">El catálogo no respondió: todos los precios quedan a confirmar.</b>'}</p>
     <table style="width:100%;border-collapse:collapse;margin-bottom:12px;">
       <thead><tr style="text-align:left;color:#666;font-size:12px;text-transform:uppercase;">
@@ -414,6 +440,26 @@ export default async function handler(req, res) {
     '',
     ...datos.map(([k, v]) => `${k}: ${v}`),
   ].join('\n')
+
+  /* `total`: con IVA (lo que se paga) en `moneda`; `totalSinIva`: solo en dolares */
+  const respuesta = {
+    ok: true,
+    numero,
+    moneda,
+    total: todosConPrecio ? totalCentavos / 100 : null,
+    totalSinIva: todosConPrecio && totalSinIvaCentavos !== null ? totalSinIvaCentavos / 100 : null,
+  }
+
+  /* Prueba: nunca a Ventas ni al cliente; solo a la casilla de pruebas si existe.
+     Si ese correo falla, el pedido de prueba igual responde ok (no hay venta que perder). */
+  if (prueba) {
+    if (apiKey && destinoPrueba) {
+      await enviarCorreo(apiKey, { from: remitente, to: [destinoPrueba], subject: asunto, html, text: textoPlano }).catch((error) =>
+        console.error('[api/pedido] Pedido de prueba no enviado a la casilla de pruebas:', error.message)
+      )
+    }
+    return res.status(200).json({ ...respuesta, prueba: true })
+  }
 
   try {
     await enviarCorreo(apiKey, {
@@ -453,12 +499,5 @@ export default async function handler(req, res) {
     )
   }
 
-  /* `total`: con IVA (lo que se paga) en `moneda`; `totalSinIva`: solo en dolares */
-  return res.status(200).json({
-    ok: true,
-    numero,
-    moneda,
-    total: todosConPrecio ? totalCentavos / 100 : null,
-    totalSinIva: todosConPrecio && totalSinIvaCentavos !== null ? totalSinIvaCentavos / 100 : null,
-  })
+  return res.status(200).json(respuesta)
 }
