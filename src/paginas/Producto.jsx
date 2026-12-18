@@ -219,7 +219,12 @@ export default function Producto() {
               <Precio producto={producto} tamano="lg" />
               <p className="cr-muted mt-1 text-xs">
                 {producto.precio !== null && producto.moneda === 'USD' && (
-                  <>Precio en dólares, al cambio del día{catalogo.datos.cambio ? ` (hoy U$D 1 = ${formatoPrecio(catalogo.datos.cambio)})` : ''}. </>
+                  <>
+                    Precio en dólares, al cambio del día{catalogo.datos.cambio ? ` (hoy U$D 1 = ${formatoPrecio(catalogo.datos.cambio)})` : ''}.{' '}
+                    {producto.precioPesos != null && (
+                      <>En pesos: <span className="num font-semibold">{formatoPrecio(producto.precioPesos)}</span> con IVA. </>
+                    )}
+                  </>
                 )}
                 {producto.precio === null
                   ? 'Precio según cantidad y proyecto: un asesor te lo cotiza.'

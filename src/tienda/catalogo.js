@@ -71,11 +71,18 @@ export function monedaDe(...listas) {
 }
 
 /* `precio` (con IVA, lo que se cobra) y `precioSinIva` (el que se muestra) de
-   una fila del ERP, en la moneda del catalogo */
+   una fila del ERP, en la moneda del catalogo. En dolares, `precioPesos` es el
+   final con IVA en pesos al cambio del dia que calcula el ERP (`price`): se
+   muestra en la ficha y es el que ve Google (Merchant Center pide pesos y que
+   coincida con lo visible). */
 function preciosDe(x, moneda) {
-  if (!x) return { precio: null, precioSinIva: null }
+  if (!x) return { precio: null, precioSinIva: null, precioPesos: null }
   const precio = aNumero(moneda === 'USD' ? x.priceUsd : x.price)
-  return { precio, precioSinIva: netoDe(moneda === 'USD' ? x.netPriceUsd : x.netPrice, precio) }
+  return {
+    precio,
+    precioSinIva: netoDe(moneda === 'USD' ? x.netPriceUsd : x.netPrice, precio),
+    precioPesos: moneda === 'USD' && precio !== null ? aNumero(x.price) : null,
+  }
 }
 
 export function normalizarCatalogo(crudo, { demo = false } = {}) {
