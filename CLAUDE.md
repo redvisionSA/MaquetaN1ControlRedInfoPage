@@ -204,6 +204,13 @@ Control Red (pregunta frecuente); el hero dejó de prometer macroproyectos.
   cifras, clientes ni plazos de IARED.
 - Límite entre empresas: en `iared.js` no va nada de Control Red ni de REDVISION.
 
+## SEO y bots (18/12/2026, `functions/_seo.js`)
+
+- La tienda es SPA: `functions/producto/[slug].js`, `functions/productos/` y `functions/sitemap.xml.js` leen el catálogo público del ERP (memorizado 5 min por instancia) y reescriben el `index.html` con HTMLRewriter: título, descripción, canónica propia, OG con la foto, JSON-LD `Product`/`Offer`/`BreadcrumbList`/`ItemList` y un contenido mínimo en `#root` que React reemplaza. Inexistente: 404 real; línea vieja: 301. Sin catálogo: la SPA tal cual (nunca un 5xx).
+- **El JSON-LD de producto lo pone solo el servidor** (`Producto.jsx` ya no agrega el suyo). `index.html` no tiene canónica fija: la ponen las Functions y `usePagina`.
+- **Bots (decisión de la empresa):** entran Google, Bing, OAI-SearchBot y PerplexityBot (y las vistas previas de links). Marca: la única frase sobre Hikvision es «Hik Tech Ambassador de Hikvision» (nunca «Distribuidor oficial»); ningún otro. `public/robots.txt` lo declara y `rechazoDeBot` responde 403 en fichas, categorías y sitemap. Solo nombres exactos de crawlers: una palabra suelta («claude», «fetch») bloquea navegadores reales.
+- Pruebas: `npm run probar` (incluye `scripts/probar-seo.mjs`); la reescritura se prueba con `npx wrangler pages dev dist`.
+
 ## ERP
 - Catálogo: `GET https://api-erp.redvision.com.ar/storefront/controlred/catalog`, **en producción**
   desde el 16/11 (1574 productos al probar; precio = Gremio de CR, Hikvision a su precio online;
