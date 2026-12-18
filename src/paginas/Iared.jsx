@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { usePagina } from './Pagina.jsx'
-import { ALCANCE_IARED, AvisoRespaldo, BotonIared, IconoLinea, MarcaIared, useFuenteIared } from '../componentes/Iared.jsx'
+import { ALCANCE_IARED, AvisoRespaldo, BloqueIaredEnVivo, BotonIared, IconoLinea, MarcaIared, useFuenteIared } from '../componentes/Iared.jsx'
+import { useIaredEnVivo } from '../datos/iaredEnVivo.js'
 import IARED from '../datos/iared.js'
 
 /**
@@ -37,6 +38,8 @@ const PASOS = [
 
 export default function Iared() {
   useFuenteIared()
+  // 18/12: con la API de IARED en línea, «Qué resuelve» es el bloque que publica IARED.
+  const enVivo = useIaredEnVivo()
   usePagina({
     titulo: 'Proyectos de seguridad electrónica con IARED',
     descripcion: `IARED, ${IARED.eslogan}: relevamiento, ingeniería, integración y puesta en marcha de proyectos de seguridad electrónica. Control Red te deriva.`,
@@ -70,6 +73,9 @@ export default function Iared() {
       {/* .container de la v1 fija su propio padding: el espacio vertical va adentro */}
       <div className="container">
         <div className="cr-iared-cuerpo">
+          {enVivo ? (
+            <BloqueIaredEnVivo />
+          ) : (
           <section aria-labelledby="titulo-alcance">
             <p className="iared-etiqueta">Qué resuelve</p>
             <h2 id="titulo-alcance" className="iared-h2">
@@ -87,6 +93,7 @@ export default function Iared() {
               ))}
             </ul>
           </section>
+          )}
 
           <section aria-labelledby="titulo-confianza" className="grid gap-6 lg:grid-cols-[1fr_1.4fr] lg:items-start">
             <div>
@@ -95,8 +102,7 @@ export default function Iared() {
                 Un proyecto necesita a alguien que se ocupe solo de eso
               </h2>
               <p className="iared-suave mt-3 text-sm leading-relaxed">
-                Separar la venta de equipos de los proyectos deja a cada uno en lo suyo. IARED es una marca nueva: cuando tenga sus propios canales,
-                este botón te va a llevar directo a ellos.
+                Separar la venta de equipos de los proyectos deja a cada uno en lo suyo. {enVivo ? 'Este botón te lleva directo a IARED.' : 'IARED es una marca nueva: cuando tenga sus propios canales, este botón te va a llevar directo a ellos.'}
               </p>
             </div>
             <ul className="grid gap-3">

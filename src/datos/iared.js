@@ -20,6 +20,7 @@
  */
 
 import { enlaceWhatsapp } from '../tienda/whatsapp.js'
+import { ORIGEN } from './iaredEnVivo.js'
 
 export const IARED = {
   nombre: 'IARED',
@@ -47,8 +48,16 @@ export const RESPALDO_TEXTO = 'Hola Control Red, quiero que IARED me contacte po
  * A donde manda el boton de IARED. Prioridad: sitio, WhatsApp, correo y, si
  * no hay ninguno, el WhatsApp de Control Red (respaldo temporal y honesto).
  */
-export function contactoIared() {
+export function contactoIared(enVivo = null) {
   if (IARED.url) return { href: IARED.url, externo: true, respaldo: false, via: 'sitio' }
+  // 18/12: el sitio de IARED llega en vivo desde su API (datos/iaredEnVivo.js).
+  if (enVivo?.sitio) {
+    const u = new URL(enVivo.sitio)
+    u.searchParams.set('utm_source', ORIGEN)
+    u.searchParams.set('utm_medium', 'tienda')
+    u.searchParams.set('utm_campaign', 'iared')
+    return { href: u.toString(), externo: true, respaldo: false, via: 'sitio' }
+  }
   if (IARED.whatsapp) {
     const texto = 'Hola IARED, vengo desde la tienda de Control Red y quiero consultar por un proyecto.'
     return { href: `https://wa.me/${IARED.whatsapp}?text=${encodeURIComponent(texto)}`, externo: true, respaldo: false, via: 'whatsapp' }
