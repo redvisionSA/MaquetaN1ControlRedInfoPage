@@ -6,6 +6,7 @@ import Pie from './componentes/Pie.jsx'
 import { TiendaProvider } from './tienda/TiendaContext.jsx'
 import { CuentaProvider } from './cuenta/CuentaContext.jsx'
 import CarritoDrawer from './tienda/CarritoDrawer.jsx'
+import BarraCarrito from './tienda/BarraCarrito.jsx'
 import BotonWhatsapp from './tienda/BotonWhatsapp.jsx'
 import Ticket from './tienda/Ticket.jsx'
 import { AvisoDemo } from './tienda/piezas.jsx'
@@ -91,6 +92,7 @@ export default function App() {
           <Pie />
 
           <CarritoDrawer />
+          <BarraCarrito />
           <Ticket />
           <BotonWhatsapp />
           <AvisoDemo />

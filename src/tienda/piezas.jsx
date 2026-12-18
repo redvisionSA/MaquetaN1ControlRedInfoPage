@@ -47,7 +47,7 @@ export function Importe({ valor, masIva, moneda = 'ARS', tamano = 'md', apilar =
       {masIva ? (
         <EtiquetaIva grande={tamano === 'lg'} />
       ) : (
-        <span className={`whitespace-nowrap text-black/55 dark:text-white/55 ${tamano === 'lg' ? 'text-xs' : 'text-[11px]'}`}>IVA incluido</span>
+        <span className={`whitespace-nowrap text-black/70 dark:text-white/70 ${tamano === 'lg' ? 'text-xs' : 'text-[11px]'}`}>IVA incluido</span>
       )}
     </span>
   )
@@ -63,7 +63,7 @@ export function Precio({ producto, tamano = 'md', apilar = false, className = ''
   const valor = precioVisible(producto)
   const canal = producto?.canal || null
   const lista = canal ? (
-    <span className={`block font-display font-semibold uppercase tracking-wide text-black/60 dark:text-white/65 ${tamano === 'lg' ? 'mt-1 text-xs' : 'text-[10px]'}`}>Precio {canal}</span>
+    <span className={`block font-display font-semibold uppercase tracking-wide text-black/70 dark:text-white/65 ${tamano === 'lg' ? 'mt-1 text-xs' : 'text-[10px]'}`}>Precio {canal}</span>
   ) : null
   if (valor === null) {
     return (
@@ -302,7 +302,7 @@ export function BotonFavorito({ id, className = '' }) {
       title={activo ? 'Quitar de favoritos' : 'Guardar en favoritos'}
       className={`inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-[4px] border border-black/10 bg-white/90
                   transition-all duration-200 ease-apple active:scale-90
-                  ${activo ? 'text-cr-blue' : 'text-black/60 hover:text-cr-blue'} ${className}`}
+                  ${activo ? 'text-cr-blue' : 'text-black/70 hover:text-cr-blue'} ${className}`}
     >
       <IconoCorazon lleno={activo} className="h-[18px] w-[18px]" />
     </button>
@@ -314,7 +314,7 @@ export function AvisoDemo() {
   const { catalogo } = useTienda()
   if (!catalogo.datos.demo) return null
   return (
-    <div className="pointer-events-none fixed bottom-3 left-3 z-[60] max-w-[calc(100%-6rem)] rounded-[4px] bg-black px-3.5 py-1.5 font-display text-[9px] font-semibold uppercase leading-tight tracking-[0.12em] text-white sm:text-[10px] sm:tracking-[0.16em] dark:bg-white dark:text-black">
+    <div style={{ marginBottom: 'var(--cr-abajo, 0px)' }} className="pointer-events-none fixed bottom-3 left-3 z-[60] max-w-[calc(100%-6rem)] rounded-[4px] bg-black px-3.5 py-1.5 font-display text-[9px] font-semibold uppercase leading-tight tracking-[0.12em] text-white sm:text-[10px] sm:tracking-[0.16em] dark:bg-white dark:text-black">
       Datos de demostración · sin conexión al ERP
     </div>
   )

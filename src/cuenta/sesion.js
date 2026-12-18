@@ -21,8 +21,9 @@ const MARGEN_MS = 30_000 // renovar un poco antes del vencimiento
 
 let acceso = null // { token, vence, usuario }
 
-/* Usuario (documento) o, en una cuenta sin cliente, su correo */
-const identidad = (cuenta) => cuenta?.username || cuenta?.email || null
+/* Usuario de la tienda (`loginName`, 18/12), documento o, en una cuenta sin
+   cliente, su correo. Un ERP viejo no manda `loginName`: se tolera. */
+const identidad = (cuenta) => cuenta?.loginName || cuenta?.username || cuenta?.email || null
 
 export function leerGuardada() {
   try {

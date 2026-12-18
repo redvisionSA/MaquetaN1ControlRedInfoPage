@@ -88,7 +88,7 @@ export default function LineaCarrito({ linea, onNavegar, compacta = false }) {
               type="button"
               onClick={() => quitar(producto.id)}
               aria-label={`Quitar ${producto.nombre}`}
-              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] text-black/50 hover:text-cr-blue dark:text-white/55"
+              className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-[4px] text-black/70 hover:text-cr-blue dark:text-white/70"
             >
               <IconoBasura className="h-[18px] w-[18px]" />
             </button>

@@ -99,7 +99,7 @@ export default function Buscador({ className = '', grande = false, atajo = false
     <div ref={cajaRef} className={`relative ${className}`}>
       <form role="search" onSubmit={onSubmit} className="relative">
         <IconoBuscar
-          className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/50 dark:text-white/55 ${grande ? 'h-5 w-5' : 'h-[18px] w-[18px]'}`}
+          className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-black/70 dark:text-white/70 ${grande ? 'h-5 w-5' : 'h-[18px] w-[18px]'}`}
         />
         <input
           ref={inputRef}
@@ -148,7 +148,7 @@ export default function Buscador({ className = '', grande = false, atajo = false
           ) : (
             <>
               {busqueda.correccion && (
-                <p className="px-3 pb-1 pt-2 text-xs text-black/60 dark:text-white/60">
+                <p className="px-3 pb-1 pt-2 text-xs text-black/70 dark:text-white/70">
                   Resultados para «{busqueda.correccion}»
                 </p>
               )}

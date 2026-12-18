@@ -80,7 +80,7 @@ function CampoContrasena({ id, label, error, ayuda, autoComplete, value, onChang
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-r-2xl text-black/60 hover:text-cr-blue dark:text-white/70"
+          className="absolute inset-y-0 right-0 inline-flex w-12 cursor-pointer items-center justify-center rounded-r-2xl text-black/70 hover:text-cr-blue dark:text-white/70"
           aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
           aria-pressed={visible}
         >
@@ -174,7 +174,7 @@ export function Ingresar() {
   async function onSubmit(event) {
     event.preventDefault()
     const e = {}
-    if (!login.trim()) e.login = 'Indicá tu usuario o correo.'
+    if (!login.trim()) e.login = 'Indicá tu usuario, CUIT/DNI o correo.'
     if (!password) e.password = 'Indicá tu contraseña.'
     setErrores(e)
     if (Object.keys(e).length) return
@@ -190,7 +190,7 @@ export function Ingresar() {
     >
       {state?.aviso && <Aviso>{state.aviso}</Aviso>}
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-        <Campo id="login" label="Usuario" error={errores.login} ayuda="Tu CUIT o DNI (con o sin guiones) o tu correo.">
+        <Campo id="login" label="Usuario" error={errores.login} ayuda="Tu usuario, CUIT/DNI o correo.">
           <input
             id="login"
             name="login"
@@ -763,13 +763,26 @@ export function MiCuenta() {
         <div className="cr-solido p-6 sm:p-8">
           {state?.aviso && <Aviso>{state.aviso}</Aviso>}
           {cuenta.link === 'PENDING' && <Aviso info>{AVISO_PENDIENTE}</Aviso>}
+          {cuenta.test === true && (
+            <Placa tono="atencion" cabecera="cuenta de prueba" titulo="Los pedidos de esta cuenta no llegan a Ventas." className="mb-4">
+              <p>Sirve para probar la tienda: el pedido se arma y se confirma, pero nadie lo procesa.</p>
+            </Placa>
+          )}
           <p className="cr-eyebrow mb-2">Mi cuenta</p>
           <h1 className="text-onglass font-display text-2xl font-bold sm:text-3xl">{cuenta.name}</h1>
           <dl className="mt-5 space-y-3 text-sm">
             <div>
-              <dt className="cr-muted text-xs font-semibold uppercase tracking-wide">Usuario</dt>
-              <dd className="num font-semibold text-black dark:text-white">{cuenta.username || 'Ingresás con tu correo'}</dd>
+              <dt className="cr-muted text-xs font-semibold uppercase tracking-wide">Usuario de la tienda</dt>
+              <dd className="font-mono font-semibold text-black dark:text-white">
+                {cuenta.loginName || (cuenta.username ? 'Ingresás con tu CUIT/DNI' : 'Ingresás con tu correo')}
+              </dd>
             </div>
+            {cuenta.username && (
+              <div>
+                <dt className="cr-muted text-xs font-semibold uppercase tracking-wide">CUIT / DNI</dt>
+                <dd className="num font-semibold text-black dark:text-white">{cuenta.username}</dd>
+              </div>
+            )}
             {cuenta.priceTier && (
               <div>
                 <dt className="cr-muted text-xs font-semibold uppercase tracking-wide">Lista de precios</dt>
@@ -782,19 +795,25 @@ export function MiCuenta() {
             </div>
           </dl>
           <p className="cr-muted mt-5 text-xs leading-relaxed">
-            Para cambiar el correo o los datos de facturación, hablá con tu vendedor.
+            Podés ingresar con tu usuario, tu CUIT/DNI o tu correo. Para cambiar el correo o los datos de facturación, hablá con tu vendedor.
           </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <Link to="/productos" className="cr-btn-primary">
               Ver productos
             </Link>
+            <a href="#cambiar-contrasena" className="cr-btn-glass">
+              Cambiar contraseña
+            </a>
             <button type="button" onClick={onSalir} className="cr-btn-glass">
               Cerrar sesión
             </button>
           </div>
         </div>
-        <div className="cr-solido p-6 sm:p-8">
-          <h2 className="text-onglass mb-4 font-display text-lg font-bold">Cambiar contraseña</h2>
+        <div id="cambiar-contrasena" className="cr-solido scroll-mt-[140px] p-6 sm:p-8">
+          <h2 className="text-onglass mb-2 font-display text-lg font-bold">Cambiar contraseña</h2>
+          <p className="cr-muted mb-4 text-xs leading-relaxed">
+            Si tu vendedor te entregó una contraseña generada, cambiala acá por una tuya. Se cierran las sesiones de los otros dispositivos.
+          </p>
           <CambiarContrasena />
         </div>
       </div>

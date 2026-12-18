@@ -84,7 +84,7 @@ function TablaSpecs({ specs }) {
       <dl className="divide-y divide-black/[0.07] text-sm dark:divide-white/10">
         {filas.map(([k, v]) => (
           <div key={k} className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] gap-3 py-2.5">
-            <dt className="text-black/60 dark:text-white/60">{k}</dt>
+            <dt className="text-black/70 dark:text-white/70">{k}</dt>
             <dd className="font-semibold text-black dark:text-white">{v}</dd>
           </div>
         ))}
@@ -98,7 +98,7 @@ function ComponentesCombo({ combo, porId }) {
   return (
     <div className="cr-solido p-5 sm:p-7">
       <h2 className="cr-eyebrow mb-1">Qué trae este combo</h2>
-      <p className="mb-3 text-xs text-black/60 dark:text-white/60">El precio es el de todos estos productos juntos. Tocá cada uno para ver su ficha.</p>
+      <p className="mb-3 text-xs text-black/70 dark:text-white/70">El precio es el de todos estos productos juntos. Tocá cada uno para ver su ficha.</p>
       <ul className="divide-y divide-black/[0.07] text-sm dark:divide-white/10">
         {combo.componentes.map((c) => {
           const producto = porId.get(c.id)
@@ -113,7 +113,7 @@ function ComponentesCombo({ combo, porId }) {
                 ) : (
                   <span className="font-semibold text-black dark:text-white">{c.nombre}</span>
                 )}
-                {c.sku && <span className="block text-xs text-black/50 dark:text-white/50">Código {c.sku}</span>}
+                {c.sku && <span className="block text-xs text-black/70 dark:text-white/70">Código {c.sku}</span>}
               </span>
             </li>
           )

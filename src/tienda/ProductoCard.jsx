@@ -1,8 +1,8 @@
-import { memo, useState } from 'react'
+import { memo } from 'react'
 import { Link } from 'react-router-dom'
 import { useTienda } from './TiendaContext.jsx'
 import { BotonFavorito, Disponibilidad, ImagenProducto, InvitacionStock, LogoMarca, Precio, sePuedeComprar } from './piezas.jsx'
-import { IconoCarrito, IconoCheck, IconoWhatsapp } from './Iconos.jsx'
+import { IconoBasura, IconoCarrito, IconoMas, IconoMenos, IconoWhatsapp } from './Iconos.jsx'
 import { enlaceWhatsapp, mensajeProducto } from './whatsapp.js'
 import { etiquetasClave } from './specs.js'
 
@@ -14,30 +14,77 @@ import { etiquetasClave } from './specs.js'
  * disponibilidad, precio y una sola accion. `vista="lista"` la acuesta para
  * comparar en fila, como en las tiendas de tecnologia.
  */
+/**
+ * Cantidad en la tarjeta: una vez en el carrito, «Agregar» pasa a − n + sin
+ * salir de la grilla (en 1, el − quita). Mismo alto que la tecla: la tarjeta no
+ * salta. 44 px por boton, input a 16 px.
+ */
+function CantidadTarjeta({ producto, cantidad }) {
+  const { cambiarCantidad } = useTienda()
+  return (
+    <div className="cr-aparecer grid min-h-[44px] w-full grid-cols-[44px_minmax(0,1fr)_44px] items-stretch overflow-hidden rounded-[4px] border-[1.5px] border-[var(--accent)] bg-[var(--surface-strong)]">
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault()
+          cambiarCantidad(producto.id, cantidad - 1)
+        }}
+        aria-label={cantidad <= 1 ? `Quitar ${producto.nombre} del carrito` : `Restar uno de ${producto.nombre}`}
+        className="inline-flex cursor-pointer items-center justify-center text-[var(--accent)] transition-colors duration-150 hover:bg-[var(--surface)]"
+      >
+        {cantidad <= 1 ? <IconoBasura className="h-4 w-4" /> : <IconoMenos className="h-4 w-4" />}
+      </button>
+      <label className="flex min-w-0 items-center justify-center gap-1">
+        <span className="sr-only">Cantidad de {producto.nombre} en el carrito</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          max={99}
+          value={cantidad}
+          onChange={(e) => cambiarCantidad(producto.id, e.target.value)}
+          className="num w-full min-w-0 bg-transparent text-center font-display text-base font-bold text-[var(--text)] outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        />
+      </label>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault()
+          cambiarCantidad(producto.id, cantidad + 1)
+        }}
+        disabled={cantidad >= 99}
+        aria-label={`Sumar uno de ${producto.nombre}`}
+        className="inline-flex cursor-pointer items-center justify-center text-[var(--accent)] transition-colors duration-150 hover:bg-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <IconoMas className="h-4 w-4" />
+      </button>
+    </div>
+  )
+}
+
 function ProductoCard({ producto, className = '', vista = 'grilla' }) {
   const { agregar, carrito } = useTienda()
-  const [recien, setRecien] = useState(false)
   const comprable = sePuedeComprar(producto)
-  const enCarrito = carrito.some((i) => i.id === producto.id)
+  const enCarrito = carrito.find((i) => i.id === producto.id)
   const claves = etiquetasClave(producto.specs || { tecnologias: [] })
   const lista = vista === 'lista'
 
+  /* Agregar desde la tarjeta: el primer producto abre el cajon (se ve el
+     carrito y el total); los siguientes confirman con el ticket. */
   function onAgregar(e) {
     e.preventDefault()
     agregar(producto.id, 1, { abrir: carrito.length === 0 })
-    setRecien(true)
-    window.setTimeout(() => setRecien(false), 1400)
   }
 
   const boton = comprable ? (
-    <button
-      type="button"
-      onClick={onAgregar}
-      className={`cr-btn-primary min-h-[44px] w-full px-3 text-sm ${recien || enCarrito ? 'bg-black text-white hover:bg-black dark:bg-white dark:text-black dark:hover:bg-white' : ''}`}
-    >
-      {recien ? <IconoCheck className="h-4 w-4" /> : <IconoCarrito className="h-4 w-4" />}
-      {recien ? 'Agregado' : enCarrito ? 'Sumar otro' : 'Agregar'}
-    </button>
+    enCarrito ? (
+      <CantidadTarjeta producto={producto} cantidad={enCarrito.cantidad} />
+    ) : (
+      <button type="button" onClick={onAgregar} className="cr-btn-primary min-h-[44px] w-full px-3 text-sm" aria-label={`Agregar ${producto.nombre} al carrito`}>
+        <IconoCarrito className="h-4 w-4" />
+        Agregar
+      </button>
+    )
   ) : (
     <a
       href={enlaceWhatsapp(mensajeProducto(producto))}
@@ -92,11 +139,12 @@ function ProductoCard({ producto, className = '', vista = 'grilla' }) {
             </ul>
           )}
           <Disponibilidad producto={producto} className="mt-1" />
-          {producto.sku && lista && <p className="text-xs text-black/50 dark:text-white/50">Código {producto.sku}</p>}
+          {producto.sku && lista && <p className="text-xs text-black/70 dark:text-white/70">Código {producto.sku}</p>}
         </Link>
 
         <div className={lista ? 'flex shrink-0 flex-col gap-2 sm:w-48 sm:items-end' : 'mt-auto px-3.5 pb-3.5 pt-2 sm:px-4 sm:pb-4'}>
-          <div className={lista ? 'sm:text-right' : 'mb-2.5'}>
+          {/* Alto reservado: el precio de la lista del cliente (llega despues) no mueve la tarjeta */}
+          <div className={lista ? 'sm:text-right' : 'mb-2.5 min-h-[46px]'}>
             <InvitacionStock producto={producto} className="mb-1 sm:ml-auto" />
             <Precio producto={producto} />
           </div>
@@ -107,6 +155,27 @@ function ProductoCard({ producto, className = '', vista = 'grilla' }) {
         </div>
       </div>
     </article>
+  )
+}
+
+/** Esqueleto con la misma estructura y medidas que la tarjeta (sin saltos al cargar). */
+export function ProductoCardEsqueleto() {
+  return (
+    <div className="cr-solido flex h-full flex-col overflow-hidden" aria-hidden="true">
+      <div className="cr-esq aspect-square w-full !rounded-none" />
+      <div className="flex flex-1 flex-col gap-1.5 px-3.5 pt-3 sm:px-4">
+        <div className="cr-esq h-7 w-20" />
+        <div className="cr-esq h-4 w-full" />
+        <div className="cr-esq h-4 w-3/4" />
+        <div className="cr-esq mt-1 h-6 w-28" />
+      </div>
+      <div className="px-3.5 pb-3.5 pt-2 sm:px-4 sm:pb-4">
+        <div className="mb-2.5 flex min-h-[46px] items-end">
+          <div className="cr-esq h-6 w-24" />
+        </div>
+        <div className="cr-esq h-[46px] w-full" />
+      </div>
+    </div>
   )
 }
 

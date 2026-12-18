@@ -8,6 +8,7 @@ import { cadenaDeCategoria, enlaceCategoria } from '../tienda/categorias.js'
 import { EN_LA_BARRA } from '../datos/categorias.js'
 import { IconoBuscar, IconoCarrito, IconoCorazon, IconoUsuario } from '../tienda/Iconos.jsx'
 import { BotonTema } from './Tema.jsx'
+import AvisoPrueba from '../cuenta/AvisoPrueba.jsx'
 
 /**
  * Encabezado de la tienda con la identidad de la web v1: barra de confianza
@@ -48,7 +49,7 @@ function BotonCarrito() {
     >
       <IconoCarrito className="h-5 w-5" />
       {resumen.unidades > 0 && (
-        <span className="num absolute -right-1 -top-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-pill bg-cr-red px-1 text-[11px] font-bold text-white ring-2 ring-white dark:ring-[#0B0E1F]">
+        <span className="num absolute -right-1 -top-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-pill bg-[#B3150D] px-1 text-[11px] font-bold text-white ring-2 ring-white dark:ring-[#0B0E1F]">
           {resumen.unidades > 99 ? '99+' : resumen.unidades}
         </span>
       )}
@@ -212,6 +213,7 @@ export default function Encabezado() {
       </div>
 
       <header className={`nav ${scrolled ? 'scrolled' : ''} ${menuAbierto ? 'menu-open' : ''}`} id="siteNav">
+        <AvisoPrueba />
         <div className="cr-barra">
           <div className="container nav-inner cr-nav-inner">
             <Link to="/" className="brand shrink-0" aria-label="Control Red - Inicio">

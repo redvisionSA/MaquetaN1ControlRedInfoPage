@@ -5,6 +5,7 @@ import { COMPLEMENTOS } from './lineas.jsx'
 import LineaCarrito from './LineaCarrito.jsx'
 import { ImagenProducto, Precio, ResumenIva, sePuedeComprar } from './piezas.jsx'
 import { IconoCarrito, IconoCerrar, IconoMas } from './Iconos.jsx'
+import { useCuenta } from '../cuenta/CuentaContext.jsx'
 
 /**
  * Cajon lateral del carrito.
@@ -16,6 +17,7 @@ import { IconoCarrito, IconoCerrar, IconoMas } from './Iconos.jsx'
  */
 export default function CarritoDrawer() {
   const { lineas, resumen, carritoAbierto, setCarritoAbierto, catalogo, agregar } = useTienda()
+  const { esPrueba } = useCuenta()
   const panelRef = useRef(null)
   const location = useLocation()
   const cerrar = () => setCarritoAbierto(false)
@@ -50,7 +52,7 @@ export default function CarritoDrawer() {
     <div className={`fixed inset-0 z-[80] overflow-hidden ${carritoAbierto ? '' : 'pointer-events-none'}`} aria-hidden={!carritoAbierto}>
       <div
         onClick={cerrar}
-        className={`absolute inset-0 bg-black/35 backdrop-blur-[2px] transition-opacity duration-300 ${carritoAbierto ? 'opacity-100' : 'opacity-0'}`}
+        className={`absolute inset-0 bg-black/40 transition-opacity duration-200 ${carritoAbierto ? 'opacity-100' : 'opacity-0'}`}
       />
       <aside
         ref={panelRef}
@@ -58,7 +60,7 @@ export default function CarritoDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Carrito de compras"
-        className={`cr-panel-solido absolute bottom-0 right-0 top-0 flex w-full max-w-[440px] flex-col outline-none transition-transform duration-400 ease-apple sm:bottom-3 sm:right-3 sm:top-3 sm:rounded-glass
+        className={`cr-panel-solido absolute bottom-0 right-0 top-0 flex w-full max-w-[440px] flex-col outline-none transition-transform duration-[250ms] ease-apple sm:bottom-3 sm:right-3 sm:top-3 sm:rounded-glass
                     ${carritoAbierto ? 'translate-x-0' : 'translate-x-[105%]'}`}
       >
         <header className="flex items-center justify-between border-b cr-hairline px-5 py-4">
@@ -128,6 +130,7 @@ export default function CarritoDrawer() {
         {/* div y no <footer>: v1.css pinta todo `footer` como el pie del sitio (azul oscuro) */}
         {lineas.length > 0 && (
           <div className="pb-safe border-t cr-hairline px-5 pt-4">
+            {esPrueba && <p className="cr-aviso-prueba -mx-5 -mt-4 mb-3">Cuenta de prueba: el pedido no llega a Ventas</p>}
             <ResumenIva resumen={resumen} compacto />
             <p className="cr-muted mb-3 mt-1 text-xs">
               {resumen.moneda === 'USD' ? 'En dólares, al cambio del día. ' : ''}

@@ -82,7 +82,7 @@ los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → 
 | Vitrina v1 | `src/vitrina/hero.html`, `tecnologias.html` (HTML de la v1, imágenes extraídas a `public/img/`) y `montar.js` (scripts de la v1 con limpieza de listeners/observers/RAF/GPU al salir del inicio; generado una vez con `scripts/generar-montar.mjs`, ahora se edita a mano). Video del showroom en `public/video/`. |
 | Inicio | `src/paginas/Inicio.jsx`: hero → categorías (las primeras del ERP) → carrusel → demos en vivo (`#demos`, alias `#tecnologias`) → marcas → respaldo → banda mayorista → **bloque IARED** → ubicación y canales → preguntas → banda CTA. |
 | IARED | `src/datos/iared.js` (único lugar con sus datos), `src/componentes/Iared.jsx` (marca, botón, bloque del inicio), `src/paginas/Iared.jsx` (`/iared`). Ver «IARED» abajo. |
-| Tienda (motores de RV) | `src/tienda/*` (catálogo, búsqueda y facetas, buscador, líneas, marcas, similares/compatibles, disponibilidad, carrito, WhatsApp, popularidad), `src/cuenta/*`, `src/paginas/{Catalogo,Producto,Carrito,Favoritos,Cuenta}.jsx` |
+| Tienda (motores de RV) | `src/tienda/*` (catálogo, búsqueda y facetas, buscador, líneas, marcas, similares/compatibles, disponibilidad, carrito, barra del carrito en teléfono, WhatsApp, popularidad), `src/cuenta/*` (con `AvisoPrueba.jsx`), `src/paginas/{Catalogo,Producto,Carrito,Favoritos,Cuenta}.jsx` |
 | Datos de contacto | `src/datos/empresa.js` (fuente única; el JSON-LD de `index.html` es manual) |
 | Servidor | `api/pedido.js` (Resend, número `CR-W-AAMMDD-XXXXX`), `api/_popularidad.js`, `api/_limites.js`, `functions/` (adaptador `_vercel.js`, `api/pedido`, `api/evento`, `api/populares`) |
 
@@ -137,6 +137,47 @@ los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → 
   (nada del texto libre), a lo sumo 5 por red y 3 por correo por día, y sin D1 no sale. Turnstile
   queda como mejora si aparece abuso.
 
+## Experiencia de compra (18/12, rama `claude/compra-cr`)
+- **Agregar sin entrar a la ficha**: la tarjeta (`ProductoCard.jsx`) agrega; ya en el carrito, la tecla pasa a
+  `− n +` (en 1, el − quita) con el mismo alto. El primer agregado abre el cajón; los siguientes, el ticket.
+- **Sin saltos (CLS)**: `ProductoCardEsqueleto` con la estructura de la tarjeta, precio con alto reservado
+  (`min-h-[46px]`), esqueletos `.cr-esq` también en el carrito. Medido: CLS 0,002 al cargar una categoría.
+- **Estados**: catálogo caído = Placa FRENO con «Reintentar» (`reintentar` de TiendaContext) y WhatsApp;
+  vacío = quitar filtros o pedir cotización.
+- **Filtros en la URL con historial**: cada filtro es un paso (`setParams` sin `replace`): «atrás» lo deshace y
+  el link se comparte. Grupo «Disponibilidad» (solo con stock), precio, marca y facetas, combinables con la
+  categoría (la marca se conserva al cambiar de categoría).
+- **Teléfono**: hoja inferior de filtros (Escape, foco, fondo bloqueado) y **barra fija del carrito**
+  (`tienda/BarraCarrito.jsx`, < 1024 px: unidades, subtotal «+ IVA», «Ver» abre el cajón, «Pedir» va al cierre).
+  Publica su alto en `--cr-abajo` (WhatsApp, ticket, franja de demo y el final de `main` suben). No aparece en
+  `/carrito`, en la ficha (tiene su barra) ni con el cajón abierto.
+- **Cierre en una pantalla** (`/carrito`): con sesión, nombre, correo y CUIT/DNI precargados (`key` por cuenta).
+- **Movimiento**: 150–250 ms, solo transform/opacity (`.cr-hoja`, `.cr-velo`, `.cr-aparecer`, cajón 250 ms);
+  `prefers-reduced-motion` lo apaga (la regla global de v1.css más una propia para `::after`).
+- **Contraste medido** (script canvas → luminancia sobre cada texto visible, claro y oscuro): mínimo 6,35:1.
+  Para eso (18/12): texto alfa ≥ 70 % (nada de `text-black/45…60`), `--accent` oscuro `#8AA0FF`,
+  `--cr-btn` oscuro `#3F55C4` (hover más profundo), `--cr-freno-text` `#B3150D`, pie `#A3A9D6`, insignia del
+  carrito `#B3150D`; en oscuro `text-cr-blue` toma el acento y los rellenos con texto blanco usan `--cr-btn`.
+
+## Cuentas: usuario de la tienda y cuenta de prueba (18/12, contrato del ERP)
+- `POST auth/login` acepta `{ login, password }` con el **usuario de la tienda** (`ferreteria-lopez`), el
+  CUIT/DNI o el correo (el ERP normaliza mayúsculas). Campo «Usuario», ayuda «Tu usuario, CUIT/DNI o correo».
+- La cuenta (`account` y `GET me`) suma `loginName` (se ve en «Mi cuenta») y `test`. ERP viejo sin ellos: cuenta
+  común. La identidad de la sesión es `loginName || username || email` (`sesion.js`).
+- El vendedor puede entregar una contraseña generada: «Mi cuenta» tiene «Cambiar contraseña» a mano (atajo arriba).
+- **Cuenta de prueba** (`test === true`, `esPrueba` en CuentaContext): franja fija en el encabezado
+  (`cuenta/AvisoPrueba.jsx`, `.cr-aviso-prueba`), en el cajón y en el resumen; el carrito manda `prueba: true`;
+  la confirmación dice «Pedido de prueba» sin WhatsApp a Ventas.
+- `api/pedido.js`: con `prueba: true` en el cuerpo **o** `test: true` en `GET me`, nada a Ventas ni al cliente;
+  solo a `PEDIDOS_PRUEBA_EMAIL_DESTINO` (asunto «[PRUEBA] …») si existe. Responde `{ ok, prueba: true,
+  numero: 'PRUEBA-AAMMDD-XXXXX', moneda, total }`, también sin `RESEND_API_KEY`; sin popularidad; el tope por
+  red sigue. Casos 9–12 de `npm run probar`.
+- **Probar contra un ERP local** (puerto 3000 del ERP): `.env.development.local` con
+  `VITE_CATALOGO_URL=/erp/storefront/controlred/catalog` y `VITE_CUENTAS_URL=/erp/shop/controlred`, y
+  `ERP_PROXY_TARGET=http://localhost:3000 npm run dev` (5190): el proxy `/erp` de `vite.config.js` va al ERP
+  local, sin CORS. Sin `ERP_PROXY_TARGET` el proxy va a **producción** (las cuentas son reales). El pedido (`/api/pedido`) solo corre con
+  `npm run build && npx wrangler pages dev dist` y `CATALOGO_URL`/`CUENTAS_URL` del ERP local.
+
 ## IARED: los proyectos son de IARED (17/11)
 Control Red **no ofrece proyectos** (relevamiento, ingeniería, integración, instalación, puesta en marcha,
 capacitación en obra, «llave en mano»). Los hace **IARED** (marca propia, con su manual). La tienda solo le da visibilidad y deriva: bloque en el inicio (`#iared`, con
@@ -182,7 +223,7 @@ Control Red (pregunta frecuente); el hero dejó de prometer macroproyectos.
    (hoy en vivo: `cb6f761`, la v1).
 2. Desde un worktree limpio de la rama aprobada: `npm ci && npm run build`.
 3. Variables del proyecto en Pages: `RESEND_API_KEY` (sin ella los pedidos ofrecen WhatsApp),
-   opcionales `RESEND_FROM`, `PEDIDOS_EMAIL_DESTINO`; D1 `DB` con `docs/popularidad.sql` (tablas
+   opcionales `RESEND_FROM`, `PEDIDOS_EMAIL_DESTINO`, `PEDIDOS_PRUEBA_EMAIL_DESTINO` (pedidos de prueba); D1 `DB` con `docs/popularidad.sql` (tablas
    `eventos` y `limites`) y `POPULARIDAD_SAL` (sin la base el carrusel cae a destacados, los pedidos
    no tienen tope y no sale la copia a correos sin sesión).
 4. `npx wrangler pages deploy dist --project-name controlred-web --branch main --commit-hash <sha>`.

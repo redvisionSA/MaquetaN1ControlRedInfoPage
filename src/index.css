@@ -1169,3 +1169,151 @@ header.nav.menu-open .nav-links-mobile {
     height: 22px;
   }
 }
+
+/* ==========================================================================
+   Experiencia de compra (18/12): esqueletos, hoja de filtros, barra del
+   carrito en telefono, aviso de cuenta de prueba y microanimaciones.
+   Todo movimiento: 150-250 ms, solo transform/opacity; con
+   prefers-reduced-motion lo apaga la regla global de v1.css.
+   ========================================================================== */
+
+/* Esqueleto: bloque con el tamaño final, barrido de luz con transform (no
+   anima el fondo: no repinta el layout). */
+.cr-esq {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: 3px;
+}
+.cr-esq::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: cr-barrido 1.4s ease-in-out infinite;
+}
+[data-theme='dark'] .cr-esq::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+}
+@keyframes cr-barrido {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Entradas cortas: cajón, hoja inferior, paso de «Agregar» al selector */
+@keyframes cr-subir {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes cr-aparecer {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cr-velo {
+  from {
+    opacity: 0;
+  }
+}
+.cr-hoja {
+  animation: cr-subir 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cr-velo {
+  animation: cr-velo 200ms ease-out;
+}
+.cr-aparecer {
+  animation: cr-aparecer 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Barra del carrito en teléfono y tablet: fija abajo con el total. Publica su
+   alto en --cr-abajo para que WhatsApp, el ticket y el pie no queden tapados. */
+.cr-barra-carrito {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 65;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface-strong);
+  border-top: 1px solid var(--border-strong);
+  animation: cr-subir 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+main#contenido {
+  padding-bottom: var(--cr-abajo, 0px);
+}
+.wa-float {
+  margin-bottom: var(--cr-abajo, 0px);
+}
+.cr-ticket-lugar {
+  margin-bottom: var(--cr-abajo, 0px);
+}
+
+/* Cuenta de prueba: franja fija dentro de la barra sticky. Ámbar oscuro sobre
+   crema (claro) y crema sobre marrón (oscuro), contraste ≥ 9:1 en los dos. */
+.cr-aviso-prueba {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: center;
+  color: #4a2c00;
+  background: repeating-linear-gradient(135deg, #ffe7a8 0 14px, #ffdf8f 14px 28px);
+  border-bottom: 1.5px solid #8a5300;
+}
+[data-theme='dark'] .cr-aviso-prueba {
+  color: #ffe6b0;
+  background: repeating-linear-gradient(135deg, #3b2a06 0 14px, #33240a 14px 28px);
+  border-bottom-color: #b98422;
+}
+/* En escritorio la barra del carrito no existe: nada sube */
+@media (min-width: 1024px) {
+  :root {
+    --cr-abajo: 0px !important;
+  }
+}
+
+/* Azul de Control Red como TEXTO en tema oscuro: #344AB2 sobre el fondo noche
+   da 2,5:1. En oscuro el texto azul toma el acento claro (≥ 7:1). Los rellenos
+   (bg-cr-blue) no cambian: llevan texto blanco encima. */
+[data-theme='dark'] .text-cr-blue,
+[data-theme='dark'] .hover\:text-cr-blue:hover,
+[data-theme='dark'] .group:hover .group-hover\:text-cr-blue {
+  color: var(--accent);
+}
+/* Rellenos con texto blanco: en oscuro van con la tecla (--cr-btn), no con el
+   acento claro (que es para texto y bordes). */
+[data-theme='dark'] .btn-primary,
+[data-theme='dark'] .cr-icono-nav--lleno,
+[data-theme='dark'] ::selection {
+  background: var(--cr-btn);
+}
+/* Movimiento reducido: la regla global de v1.css no alcanza a ::after */
+@media (prefers-reduced-motion: reduce) {
+  .cr-esq::after,
+  .cr-hoja,
+  .cr-velo,
+  .cr-aparecer,
+  .cr-barra-carrito {
+    animation: none !important;
+  }
+  .cr-esq::after {
+    display: none;
+  }
+}

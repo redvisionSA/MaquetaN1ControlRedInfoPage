@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTienda } from '../tienda/TiendaContext.jsx'
 import {
@@ -14,8 +14,8 @@ import {
 } from '../tienda/motor.js'
 import { formatoPrecio } from '../tienda/formato.js'
 import { cadenaDeCategoria, contarPorCategoria, enlaceCategoria, resolverCategoria } from '../tienda/categorias.js'
-import ProductoCard from '../tienda/ProductoCard.jsx'
-import { LogoMarca, Migas } from '../tienda/piezas.jsx'
+import ProductoCard, { ProductoCardEsqueleto } from '../tienda/ProductoCard.jsx'
+import { LogoMarca, Migas, Placa } from '../tienda/piezas.jsx'
 import { IconoBuscar, IconoCerrar, IconoWhatsapp } from '../tienda/Iconos.jsx'
 import { enlaceWhatsapp } from '../tienda/whatsapp.js'
 import Pagina, { usePagina } from './Pagina.jsx'
@@ -79,7 +79,7 @@ function FacetaLista({ faceta, onAlternar }) {
           <li key={o.valor}>
             <label
               className={`flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-lg px-1.5 text-sm transition-colors hover:bg-black/[0.04] dark:hover:bg-white/5
-                          ${o.n === 0 && !o.activa ? 'opacity-40' : ''} ${o.activa ? 'font-semibold text-black dark:text-white' : 'text-black/80 dark:text-white/80'}`}
+                          ${o.n === 0 && !o.activa ? 'opacity-60' : ''} ${o.activa ? 'font-semibold text-black dark:text-white' : 'text-black/80 dark:text-white/80'}`}
             >
               <input
                 type="checkbox"
@@ -91,7 +91,7 @@ function FacetaLista({ faceta, onAlternar }) {
               <span className="min-w-0 flex-1 truncate">
                 {faceta.id === 'marca' && o.marca?.identidad ? <LogoMarca marca={o.marca} alto={14} /> : o.etiqueta}
               </span>
-              <span className="num text-xs text-black/45 dark:text-white/45">{o.n}</span>
+              <span className="num text-xs text-black/70 dark:text-white/70">{o.n}</span>
             </label>
           </li>
         ))}
@@ -184,9 +184,9 @@ function FiltroPrecio({ rango, min, max, moneda, onAplicar }) {
             ['Máximo', hasta, setHasta],
           ].map(([etq, val, set]) => (
             <label key={etq} className="flex-1">
-              <span className="mb-1 block text-[11px] text-black/55 dark:text-white/55">{etq}</span>
+              <span className="mb-1 block text-[11px] text-black/70 dark:text-white/70">{etq}</span>
               <span className="flex items-center rounded-lg border border-black/10 bg-white px-2 focus-within:border-cr-blue dark:border-white/15 dark:bg-white/5">
-                <span className="whitespace-nowrap text-sm text-black/50 dark:text-white/50">{moneda === 'USD' ? 'U$D' : '$'}</span>
+                <span className="whitespace-nowrap text-sm text-black/70 dark:text-white/70">{moneda === 'USD' ? 'U$D' : '$'}</span>
                 <input
                   type="number"
                   inputMode="numeric"
@@ -231,7 +231,7 @@ function ArbolCategorias({ arbol, nodo, cadena, conteo, total, href }) {
                       ${activa ? 'bg-black font-semibold text-white dark:bg-white dark:text-black' : 'text-black/80 hover:bg-black/[0.04] dark:text-white/80 dark:hover:bg-white/5'}`}
         >
           <span className="min-w-0 flex-1 leading-snug">{etiqueta}</span>
-          <span className="num pr-1 text-xs opacity-60">{n}</span>
+          <span className="num pr-1 text-xs">{n}</span>
         </Link>
       </li>
     )
@@ -250,9 +250,24 @@ function ArbolCategorias({ arbol, nodo, cadena, conteo, total, href }) {
 export default function Catalogo() {
   const { categoria: slugCategoria } = useParams()
   const [params, setParams] = useSearchParams()
-  const { catalogo } = useTienda()
+  const { catalogo, reintentar } = useTienda()
   const [visibles, setVisibles] = useState(POR_TANDA)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
+  const hojaRef = useRef(null)
+
+  /* Hoja de filtros: Escape la cierra, el fondo no scrollea y el foco entra */
+  useEffect(() => {
+    if (!filtrosAbiertos) return undefined
+    const onKey = (e) => e.key === 'Escape' && setFiltrosAbiertos(false)
+    window.addEventListener('keydown', onKey)
+    const previo = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    hojaRef.current?.focus()
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previo
+    }
+  }, [filtrosAbiertos])
   const [vista, setVista] = useState(() => {
     try {
       return window.localStorage.getItem(CLAVE_VISTA) || 'grilla'
@@ -291,7 +306,8 @@ export default function Catalogo() {
         if (v === null || v === '' || v === false) nuevos.delete(k)
         else nuevos.set(k, v)
       })
-      setParams(nuevos, { replace: true })
+      /* Cada filtro es un paso del historial: «atrás» lo deshace y la URL se comparte */
+      setParams(nuevos)
     },
     [params, setParams]
   )
@@ -308,7 +324,7 @@ export default function Catalogo() {
   const limpiarTodo = () => {
     const nuevos = new URLSearchParams()
     if (q) nuevos.set('q', q)
-    setParams(nuevos, { replace: true })
+    setParams(nuevos)
   }
 
   /* 1. Busqueda con ranking  2. Categoria (con sus descendientes)  3. Facetas */
@@ -379,8 +395,9 @@ export default function Catalogo() {
         <ArbolCategorias arbol={arbol} nodo={nodo} cadena={cadena} conteo={conteoCategorias} total={sinCategoria.length} href={hrefCategoria} />
       </Grupo>
 
-      <section className="border-b border-black/[0.07] py-3 dark:border-white/10">
-        <label className="flex min-h-[40px] cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-black dark:text-white">
+      <section className="border-b border-black/[0.07] py-3 dark:border-white/10" aria-label="Disponibilidad">
+        <p className="font-display text-[13px] font-semibold text-black dark:text-white">Disponibilidad</p>
+        <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm text-black/80 dark:text-white/85">
           Solo con stock para entrega
           <span className="relative inline-flex">
             <input
@@ -390,8 +407,8 @@ export default function Catalogo() {
               onChange={(e) => actualizar({ stock: e.target.checked ? '1' : null })}
               className="peer sr-only"
             />
-            <span className="h-6 w-11 rounded-full bg-black/15 transition-colors peer-checked:bg-cr-blue peer-focus-visible:ring-2 peer-focus-visible:ring-cr-blue/40 dark:bg-white/20" />
-            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
+            <span className="h-6 w-11 rounded-full bg-black/30 transition-colors duration-150 peer-checked:bg-cr-blue peer-focus-visible:ring-2 peer-focus-visible:ring-cr-blue peer-focus-visible:ring-offset-2 dark:bg-white/30" />
+            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 peer-checked:translate-x-5" />
           </span>
         </label>
       </section>
@@ -469,7 +486,7 @@ export default function Catalogo() {
               <li key={c.slug} className="shrink-0">
                 <Link to={hrefCategoria(c.slug)} className="cr-solido inline-flex min-h-[44px] items-center gap-2 !rounded-[3px] px-4 text-sm font-semibold text-black hover:border-cr-blue hover:text-cr-blue dark:text-white">
                   {c.nombre}
-                  <span className="num text-xs font-normal opacity-60">{conteoCategorias.get(c.slug)}</span>
+                  <span className="num text-xs font-normal">{conteoCategorias.get(c.slug)}</span>
                 </Link>
               </li>
             ))}
@@ -487,7 +504,12 @@ export default function Catalogo() {
           <div className="cr-solido mb-3 flex flex-wrap items-center gap-2 px-3 py-2.5 sm:px-4">
             <p className="mr-auto text-sm text-black/70 dark:text-white/70" aria-live="polite">
               {catalogo.estado === 'cargando' ? (
-                'Cargando catálogo…'
+                <span className="inline-flex items-center gap-2">
+                  <span className="cr-esq inline-block h-4 w-8 align-middle" aria-hidden="true" />
+                  Cargando productos…
+                </span>
+              ) : catalogo.estado === 'error' ? (
+                'Catálogo no disponible'
               ) : (
                 <>
                   <strong className="num text-black dark:text-white">{resultado.length}</strong> {resultado.length === 1 ? 'producto' : 'productos'}
@@ -527,7 +549,7 @@ export default function Catalogo() {
                   aria-pressed={vista === v}
                   aria-label={`Vista en ${etq.toLowerCase()}`}
                   title={etq}
-                  className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${vista === v ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-black/60 hover:text-black dark:text-white/60'}`}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${vista === v ? 'bg-black text-white dark:bg-white dark:text-black' : 'text-black/70 hover:text-black dark:text-white/70'}`}
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-4 w-4" aria-hidden="true">
                     <path d={d} />
@@ -573,9 +595,31 @@ export default function Catalogo() {
           {catalogo.estado === 'cargando' ? (
             <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
               {Array.from({ length: 8 }).map((_, i) => (
-                <li key={i} className="cr-solido aspect-[3/5] animate-pulse" />
+                <li key={i}>
+                  <ProductoCardEsqueleto />
+                </li>
               ))}
             </ul>
+          ) : catalogo.estado === 'error' ? (
+            <Placa
+              tono="freno"
+              role="alert"
+              cabecera="catálogo no disponible"
+              titulo="No pudimos cargar los productos."
+              acciones={
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button type="button" onClick={reintentar} className="cr-btn-primary">
+                    Reintentar
+                  </button>
+                  <a href={enlaceWhatsapp(`Hola, busco ${q || nodo?.nombre || 'productos'} y la tienda no carga.`)} target="_blank" rel="noopener noreferrer" className="cr-btn-glass">
+                    <IconoWhatsapp className="h-4 w-4" />
+                    Consultar por WhatsApp
+                  </a>
+                </div>
+              }
+            >
+              <p>Revisá tu conexión y probá de nuevo. Si sigue sin cargar, te pasamos precios y stock por WhatsApp.</p>
+            </Placa>
           ) : resultado.length === 0 ? (
             <div className="cr-solido p-8 text-center">
               <IconoBuscar className="mx-auto mb-3 h-10 w-10 text-black/25 dark:text-white/30" />
@@ -611,7 +655,7 @@ export default function Catalogo() {
               </ul>
               {visibles < resultado.length && (
                 <div className="mt-6 flex flex-col items-center gap-2">
-                  <p className="text-xs text-black/60 dark:text-white/60">
+                  <p className="text-xs text-black/70 dark:text-white/70">
                     Viendo {Math.min(visibles, resultado.length)} de {resultado.length}
                   </p>
                   <div className="h-1 w-48 overflow-hidden rounded-full bg-black/10 dark:bg-white/15">
@@ -634,8 +678,9 @@ export default function Catalogo() {
       {/* Hoja de filtros en telefono y tablet */}
       {filtrosAbiertos && (
         <div className="fixed inset-0 z-[80] lg:hidden" role="dialog" aria-modal="true" aria-label="Filtros">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setFiltrosAbiertos(false)} />
-          <div className="pb-safe absolute inset-x-0 bottom-0 flex max-h-[88svh] flex-col rounded-t-[24px] bg-white dark:bg-[#141417]">
+          <div className="cr-velo absolute inset-0 bg-black/45" onClick={() => setFiltrosAbiertos(false)} />
+          <div ref={hojaRef} tabIndex={-1} className="cr-hoja pb-safe absolute inset-x-0 bottom-0 flex max-h-[88svh] flex-col rounded-t-[8px] border-t border-[var(--border-strong)] bg-[var(--surface-strong)] outline-none">
+            <span className="mx-auto mt-2 h-1 w-10 rounded-full bg-[var(--border-strong)]" aria-hidden="true" />
             <div className="flex items-center justify-between border-b border-black/10 px-5 py-3 dark:border-white/10">
               <p className="font-display text-lg font-bold text-black dark:text-white">Filtrar{nFiltros ? ` (${nFiltros})` : ''}</p>
               <button type="button" onClick={() => setFiltrosAbiertos(false)} aria-label="Cerrar filtros" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-black dark:text-white">
@@ -649,8 +694,8 @@ export default function Catalogo() {
                   Limpiar
                 </button>
               )}
-              <button type="button" onClick={() => setFiltrosAbiertos(false)} className="min-h-[48px] flex-[2] rounded-[4px] bg-cr-blue text-sm font-semibold text-white">
-                Ver {resultado.length} productos
+              <button type="button" onClick={() => setFiltrosAbiertos(false)} className="cr-btn-primary min-h-[48px] flex-[2] text-sm">
+                Ver <span className="num">{resultado.length}</span> {resultado.length === 1 ? 'producto' : 'productos'}
               </button>
             </div>
           </div>

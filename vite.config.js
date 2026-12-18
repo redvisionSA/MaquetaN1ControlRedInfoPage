@@ -10,7 +10,8 @@ export default defineConfig({
        en .env.development.local, Vite pide el catalogo real del lado del servidor. */
     proxy: {
       '/erp': {
-        target: 'https://api-erp.redvision.com.ar',
+        /* ERP_PROXY_TARGET=http://localhost:3000 apunta el proxy a un ERP local (sin tocar su CORS) */
+        target: process.env.ERP_PROXY_TARGET || 'https://api-erp.redvision.com.ar',
         changeOrigin: true,
         rewrite: (ruta) => ruta.replace(/^\/erp/, ''),
       },

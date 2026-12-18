@@ -50,7 +50,7 @@ function Pasos({ actual }) {
         <li key={p} className="flex items-center gap-2">
           <span
             className={`num inline-flex h-7 w-7 items-center justify-center rounded-[3px] text-xs font-bold ${
-              i < actual ? 'bg-black text-white dark:bg-white dark:text-black' : i === actual ? 'bg-cr-blue text-white' : 'text-black/50 dark:text-white/50'
+              i < actual ? 'bg-black text-white dark:bg-white dark:text-black' : i === actual ? 'bg-cr-blue text-white' : 'text-black/70 dark:text-white/70'
             }`}
             style={i > actual ? { border: '1px solid rgba(127,127,127,0.35)' } : undefined}
             aria-current={i === actual ? 'step' : undefined}
@@ -65,7 +65,37 @@ function Pasos({ actual }) {
   )
 }
 
+/* Pedido de una cuenta de prueba: no llego a Ventas, no hay a quien confirmarlo */
+function ConfirmacionPrueba({ pedido }) {
+  return (
+    <Pagina>
+      <Pasos actual={2} />
+      <div className="cr-solido mx-auto max-w-2xl p-6 text-center sm:p-10">
+        <p className="cr-aviso-prueba -mx-6 -mt-6 mb-6 sm:-mx-10 sm:-mt-10">Cuenta de prueba</p>
+        <h1 className="text-onglass font-display text-2xl font-bold sm:text-3xl">Pedido de prueba</h1>
+        <p className="mt-2 font-display text-lg font-semibold text-black dark:text-white">
+          N.º <span className="num">{pedido.numero}</span>
+        </p>
+        <p className="cr-muted mx-auto mt-3 max-w-md text-sm leading-relaxed">
+          El pedido se armó bien, pero no llegó a Ventas: esta cuenta es de prueba. No se realizó ningún cobro.
+        </p>
+        {pedido.total !== null && (
+          <p className="mt-4 text-sm text-black/80 dark:text-white/85">
+            Total: <strong className="num font-display text-lg">{formatoPrecio(pedido.total, pedido.moneda)}</strong> con IVA
+          </p>
+        )}
+        <div className="mt-6 flex justify-center">
+          <Link to="/productos" className="cr-btn-primary">
+            Seguir probando
+          </Link>
+        </div>
+      </div>
+    </Pagina>
+  )
+}
+
 function Confirmacion({ pedido }) {
+  if (pedido.prueba) return <ConfirmacionPrueba pedido={pedido} />
   return (
     <Pagina>
       <Pasos actual={2} />
@@ -111,7 +141,7 @@ function Confirmacion({ pedido }) {
 export default function Carrito() {
   usePagina({ titulo: 'Carrito' })
   const { lineas, resumen, vaciar, catalogo } = useTienda()
-  const { cuenta, canal } = useCuenta()
+  const { cuenta, canal, esPrueba } = useCuenta()
   const [entrega, setEntrega] = useState('retiro')
   const [errores, setErrores] = useState({})
   const [enviando, setEnviando] = useState(false)
@@ -171,11 +201,13 @@ export default function Carrito() {
       const respuesta = await fetch('/api/pedido', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ cliente, items: validas.map((l) => ({ id: l.id, cantidad: l.cantidad })), _hp: d._hp }),
+        /* Cuenta de prueba: el servidor lo vuelve a comprobar en el ERP (GET me) */
+        body: JSON.stringify({ cliente, items: validas.map((l) => ({ id: l.id, cantidad: l.cantidad })), _hp: d._hp, ...(esPrueba ? { prueba: true } : {}) }),
       })
       const r = await respuesta.json().catch(() => ({}))
       if (!respuesta.ok || !r.ok) throw new Error(r.error || 'No se pudo registrar el pedido.')
       setPedido({
+        prueba: r.prueba === true || esPrueba,
         numero: r.numero,
         total: typeof r.total === 'number' ? r.total : null,
         /* El servidor dice en que moneda puso el precio: dolares o, con un ERP viejo, pesos */
@@ -217,7 +249,18 @@ export default function Carrito() {
                 </button>
               </div>
               {catalogo.estado === 'cargando' ? (
-                <p className="cr-muted py-6 text-sm">Actualizando precios…</p>
+                <ul aria-label="Actualizando precios" className="divide-y divide-black/10 dark:divide-white/10">
+                  {lineas.map((l) => (
+                    <li key={l.id} className="flex gap-3 py-3.5" aria-hidden="true">
+                      <span className="cr-esq h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+                      <span className="flex flex-1 flex-col gap-2">
+                        <span className="cr-esq h-4 w-full" />
+                        <span className="cr-esq h-3 w-1/2" />
+                        <span className="cr-esq mt-1 h-11 w-32" />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               ) : (
                 <ul className="divide-y divide-black/10 dark:divide-white/10">
                   {lineas.map((l) => (
@@ -228,16 +271,28 @@ export default function Carrito() {
             </div>
 
             <div className="cr-solido p-5 sm:p-6">
-              <h2 className="text-onglass mb-4 font-display text-lg font-bold">Tus datos</h2>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <h2 className="text-onglass mb-1 font-display text-lg font-bold">Tus datos</h2>
+              <p className="cr-muted mb-4 text-xs">
+                {cuenta ? 'Completamos lo que sabemos de tu cuenta; podés cambiarlo para este pedido.' : (
+                  <>
+                    ¿Tenés cuenta?{' '}
+                    <Link to="/cuenta/ingresar?volver=/carrito" className="cr-link font-semibold">
+                      Ingresá
+                    </Link>{' '}
+                    y completamos tus datos con los precios de tu lista.
+                  </>
+                )}
+              </p>
+              {/* `key`: al entrar o salir de la cuenta, los campos se vuelven a precargar */}
+              <div key={cuenta?.loginName || cuenta?.username || cuenta?.email || 'anonimo'} className="grid gap-4 sm:grid-cols-2">
                 <Campo id="nombre" label="Nombre y apellido *" error={errores.nombre}>
-                  <input id="nombre" name="nombre" autoComplete="name" className="cr-field text-base" aria-invalid={!!errores.nombre} />
+                  <input id="nombre" name="nombre" autoComplete="name" defaultValue={cuenta?.name || ''} className="cr-field text-base" aria-invalid={!!errores.nombre} />
                 </Campo>
                 <Campo id="telefono" label="Teléfono / WhatsApp *" error={errores.telefono}>
                   <input id="telefono" name="telefono" type="tel" autoComplete="tel" inputMode="tel" className="cr-field text-base" aria-invalid={!!errores.telefono} />
                 </Campo>
                 <Campo id="email" label="Correo electrónico *" error={errores.email}>
-                  <input id="email" name="email" type="email" autoComplete="email" inputMode="email" className="cr-field text-base" aria-invalid={!!errores.email} />
+                  <input id="email" name="email" type="email" autoComplete="email" inputMode="email" defaultValue={cuenta?.email || ''} className="cr-field text-base" aria-invalid={!!errores.email} />
                 </Campo>
                 <Campo id="perfil" label="Compra como">
                   <select id="perfil" name="perfil" className="cr-field cursor-pointer text-base" defaultValue="consumidor">
@@ -249,7 +304,7 @@ export default function Carrito() {
                   </select>
                 </Campo>
                 <Campo id="cuit" label="CUIT (opcional, para factura A)">
-                  <input id="cuit" name="cuit" inputMode="numeric" className="cr-field text-base" placeholder="30-12345678-9" />
+                  <input id="cuit" name="cuit" inputMode="numeric" defaultValue={cuenta?.username || ''} className="cr-field text-base" placeholder="30-12345678-9" />
                 </Campo>
                 <Campo id="pago" label="Medio de pago preferido">
                   <select id="pago" name="pago" className="cr-field cursor-pointer text-base" defaultValue="transferencia">
@@ -330,6 +385,7 @@ export default function Carrito() {
 
           <div className="lg:sticky lg:top-[110px] lg:self-start">
             <div className="cr-solido p-5 sm:p-6">
+              {esPrueba && <p className="cr-aviso-prueba -mx-5 -mt-5 mb-4 sm:-mx-6 sm:-mt-6">Cuenta de prueba: el pedido no llega a Ventas</p>}
               <h2 className="text-onglass font-display text-lg font-bold">Resumen</h2>
               <div className="mt-4">
                 <ResumenIva
@@ -372,7 +428,7 @@ export default function Carrito() {
               )}
 
               <button type="submit" disabled={enviando || validas.length === 0} className="cr-btn-primary mt-5 w-full" aria-busy={enviando || undefined}>
-                {enviando ? <><span className="cr-led" aria-hidden="true" />Mandando pedido…</> : 'Confirmar pedido'}
+                {enviando ? <><span className="cr-led" aria-hidden="true" />Mandando pedido…</> : esPrueba ? 'Confirmar pedido de prueba' : 'Confirmar pedido'}
               </button>
               <p className="cr-muted mt-3 flex items-start gap-2 text-xs leading-relaxed">
                 <IconoEscudo className="mt-0.5 h-4 w-4 shrink-0" />
