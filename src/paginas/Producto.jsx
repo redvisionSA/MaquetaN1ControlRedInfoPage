@@ -21,46 +21,6 @@ const RESPALDO = [
   { Icono: IconoLocal, texto: 'Retiro en el local de Flores, con disponibilidad confirmada' },
 ]
 
-const ESQUEMA_DISPONIBILIDAD = {
-  disponible: 'https://schema.org/InStock',
-  ultimas: 'https://schema.org/LimitedAvailability',
-  a_pedido: 'https://schema.org/PreOrder',
-  sin_stock: 'https://schema.org/OutOfStock',
-}
-
-/* Datos estructurados de producto para buscadores (solo con datos reales del ERP) */
-function useEsquemaProducto(producto) {
-  useEffect(() => {
-    if (!producto) return undefined
-    const nodo = document.createElement('script')
-    nodo.type = 'application/ld+json'
-    nodo.dataset.rv = 'producto'
-    nodo.text = JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: producto.nombre,
-      sku: producto.sku || undefined,
-      description: producto.descripcion || undefined,
-      image: producto.imagen || undefined,
-      brand: producto.marca ? { '@type': 'Brand', name: producto.marca.nombre } : undefined,
-      /* El precio de la lista de un cliente con sesion no se publica como oferta */
-      offers:
-        producto.precio !== null && !producto.canal
-          ? {
-              '@type': 'Offer',
-              /* Con IVA, como se cobra; en dolares desde el 02/12 */
-              priceCurrency: producto.moneda === 'USD' ? 'USD' : 'ARS',
-              price: producto.precio,
-              availability: ESQUEMA_DISPONIBILIDAD[producto.disponibilidad],
-              url: window.location.href,
-            }
-          : undefined,
-    })
-    document.head.appendChild(nodo)
-    return () => nodo.remove()
-  }, [producto])
-}
-
 /* Ficha tecnica: solo lo que el ERP o el texto del producto dicen */
 function TablaSpecs({ specs }) {
   if (!specs) return null
@@ -137,7 +97,6 @@ export default function Producto() {
       ? `${producto.nombre}${producto.marca ? ` de ${producto.marca.nombre}` : ''}. ${producto.precio !== null && !producto.canal ? `${formatoPrecio(producto.precio, producto.moneda)} con IVA. ` : ''}Envío a todo el país y asesoramiento técnico.`
       : undefined,
   })
-  useEsquemaProducto(producto)
 
   useEffect(() => {
     if (producto) registrarVisto(producto.id)

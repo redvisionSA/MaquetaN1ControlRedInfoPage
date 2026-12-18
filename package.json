@@ -6,9 +6,9 @@
   "description": "Tienda en línea de Control Red (seguridad electrónica, Hikvision)",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/pagina-404.mjs \"Control Red\"",
     "preview": "vite preview",
-    "probar": "node scripts/probar-servidor.mjs"
+    "probar": "node scripts/probar-servidor.mjs && node --test scripts/probar-seo.mjs"
   },
   "dependencies": {
     "gsap": "3.12.5",
