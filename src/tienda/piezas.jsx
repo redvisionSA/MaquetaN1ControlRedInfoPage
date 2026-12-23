@@ -177,10 +177,12 @@ export function textoStock(stock) {
 
 /**
  * Disponibilidad de un producto. `producto.stock` (solo con sesion) cambia el
- * tramo por la cantidad; sin el, el tramo publico. `grande` para la ficha.
+ * tramo por la cantidad. Sin sesion no dice nada (`ocultarStock`). `grande`
+ * para la ficha.
  */
 export function Disponibilidad({ producto, className = '', grande = false }) {
   const valor = producto?.disponibilidad
+  if (valor === 'oculta') return null
   const info = DISPONIBILIDAD[valor] || DISPONIBILIDAD.a_pedido
   const texto = textoStock(producto?.stock) || info.etiqueta
   return (
@@ -194,13 +196,10 @@ export function Disponibilidad({ producto, className = '', grande = false }) {
   )
 }
 
-/**
- * Sin sesion la tienda da tramos; la cantidad, solo a clientes que ingresaron.
- * Lo que esta sin stock no tiene cantidad que mostrar: no se invita.
- */
-export function InvitacionStock({ producto, className = '' }) {
+/** Sin sesion, lo unico que la tienda dice del stock: que se ve al ingresar. */
+export function InvitacionStock({ className = '' }) {
   const { cuenta } = useCuenta()
-  if (cuenta || producto?.disponibilidad === 'sin_stock') return null
+  if (cuenta) return null
   return (
     <Link
       to="/cuenta"
@@ -211,7 +210,7 @@ export function InvitacionStock({ producto, className = '' }) {
         <rect x="5" y="11" width="14" height="9" rx="2" />
         <path d="M8 11V8a4 4 0 0 1 8 0v3" />
       </svg>
-      Ingresá para ver el stock
+      Ingresá para ver stock
     </Link>
   )
 }
@@ -221,26 +220,26 @@ export function sePuedeComprar(producto) {
 }
 
 /* ------------------------------------------------------ Imagen o icono */
-/* Sin stock: la foto queda desenfocada y atenuada detras de una etiqueta roja,
-   para que el estado mande en la jerarquia antes que el producto. En las
-   miniaturas de 48 px (`tamano="xs"`: buscador, carrito) no entra el texto:
-   queda solo la foto atenuada. */
-/* Sin stock: placa roja al pie de la foto, con el círculo tachado (antes,
-   píldora con resplandor rojo en el centro). */
-const ETIQUETA_SIN_STOCK = {
-  lg: 'inset-x-4 bottom-4 gap-2 py-2.5 text-base',
-  md: 'inset-x-2.5 bottom-2.5 gap-1.5 py-1.5 text-xs sm:text-sm',
-  sm: 'inset-x-1 bottom-1 gap-1 py-0.5 text-[10px] leading-tight',
+/* Sin stock (discontinuado y sin unidades, 23/12): la foto oscurecida y una
+   cinta roja en diagonal, de borde a borde. En las miniaturas de 48 px
+   (`tamano="xs"`: buscador, carrito) no entra el texto: solo se oscurece. */
+const CINTA_SIN_STOCK = {
+  lg: 'top-1/2 py-3 text-xl tracking-[0.18em] sm:text-2xl',
+  /* En la tarjeta angosta baja un poco: el corazon taparia el texto */
+  md: 'top-[62%] py-1 text-[11px] tracking-[0.08em] sm:top-1/2 sm:py-2 sm:tracking-[0.14em] sm:text-sm',
+  sm: 'top-1/2 py-0.5 text-[10px] leading-tight tracking-[0.04em]',
 }
 
 function CapaSinStock({ tamano }) {
-  if (!ETIQUETA_SIN_STOCK[tamano]) return null
   return (
-    <div className="pointer-events-none absolute inset-0 bg-white/30 dark:bg-black/25">
-      <span className={`absolute flex items-center justify-center rounded-[2px] bg-cr-red font-display font-bold text-white ${ETIQUETA_SIN_STOCK[tamano]}`}>
-        {tamano !== 'sm' && <SimboloIso forma="apagado" className="h-4 w-4 shrink-0" />}
-        Sin stock
-      </span>
+    <div className="pointer-events-none absolute inset-0 overflow-hidden bg-black/55">
+      {CINTA_SIN_STOCK[tamano] && (
+        <span
+          className={`absolute left-1/2 w-[160%] -translate-x-1/2 -translate-y-1/2 -rotate-[35deg] whitespace-nowrap text-center uppercase text-white shadow-[0_2px_10px_rgba(0,0,0,0.45)] bg-cr-red font-display font-bold ${CINTA_SIN_STOCK[tamano]}`}
+        >
+          Sin stock
+        </span>
+      )}
     </div>
   )
 }
@@ -249,7 +248,6 @@ export function ImagenProducto({ producto, className = '', tamano = 'md' }) {
   const linea = lineaPorId(producto?.linea)
   const Icono = linea?.Icono
   const sinStock = producto?.disponibilidad === 'sin_stock'
-  const atenuar = sinStock ? 'scale-105 blur-[3px] opacity-60 grayscale' : ''
   if (producto?.imagen) {
     return (
       <div className={`relative overflow-hidden bg-white ${className}`}>
@@ -258,7 +256,7 @@ export function ImagenProducto({ producto, className = '', tamano = 'md' }) {
           alt={sinStock ? `${producto.nombre} (sin stock)` : producto.nombre}
           loading="lazy"
           decoding="async"
-          className={`h-full w-full object-contain p-[8%] transition-transform duration-500 ease-apple ${sinStock ? atenuar : 'group-hover:scale-105'}`}
+          className={`h-full w-full object-contain p-[8%] transition-transform duration-500 ease-apple ${sinStock ? '' : 'group-hover:scale-105'}`}
         />
         {sinStock && <CapaSinStock tamano={tamano} />}
       </div>
@@ -275,7 +273,7 @@ export function ImagenProducto({ producto, className = '', tamano = 'md' }) {
     >
       {Icono && (
         <Icono
-          className={`text-black/25 transition-transform dark:text-white/25 duration-500 ease-apple ${sinStock ? atenuar : 'group-hover:scale-110'} ${
+          className={`text-black/25 transition-transform dark:text-white/25 duration-500 ease-apple ${sinStock ? '' : 'group-hover:scale-110'} ${
             tamano === 'lg' ? 'h-28 w-28' : 'h-14 w-14'
           }`}
         />

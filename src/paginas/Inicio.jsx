@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useTienda } from '../tienda/TiendaContext.jsx'
-import { sePuedeComprar } from '../tienda/piezas.jsx'
+import { sePuedeSugerir, tramoDe } from '../tienda/catalogo.js'
 import CarruselProductos from '../tienda/CarruselProductos.jsx'
 import CarruselMarcas from '../tienda/CarruselMarcas.jsx'
 import { usePopulares } from '../tienda/popularidad.js'
@@ -45,7 +45,7 @@ const BENEFICIOS = [
    sumo dos por categoria para que el carrusel muestre variedad. */
 function seleccionDestacada(productos, n = 12) {
   const candidatos = productos.filter(
-    (p) => (p.disponibilidad === 'disponible' || p.disponibilidad === 'ultimas') && p.precio !== null && p.imagen
+    (p) => (tramoDe(p) === 'disponible' || tramoDe(p) === 'ultimas') && p.precio !== null && p.imagen
   )
   const puntaje = (p) => (p.marca?.identidad?.oficial ? 2 : 0) + (p.linea === 'cctv' ? 1 : 0)
   const ordenados = candidatos.map((p, i) => [p, i]).sort((a, b) => puntaje(b[0]) - puntaje(a[0]) || a[1] - b[1])
@@ -417,11 +417,11 @@ export default function Inicio() {
   /* Un solo carrusel: lo mas buscado y cotizado de la semana. Mientras no haya
      ranking (base sin datos o sin configurar), los destacados. El titulo dice
      la verdad sobre que se esta mostrando. */
-  const ranking = useMemo(() => (populares || []).map((id) => porId.get(id)).filter((p) => p && sePuedeComprar(p)), [populares, porId])
+  const ranking = useMemo(() => (populares || []).map((id) => porId.get(id)).filter((p) => p && sePuedeSugerir(p)), [populares, porId])
   const hayRanking = ranking.length >= 4
   const carrusel = useMemo(() => {
     if (hayRanking) return ranking.slice(0, 12)
-    const marcados = productos.filter((p) => p.destacado && sePuedeComprar(p))
+    const marcados = productos.filter((p) => p.destacado && sePuedeSugerir(p))
     if (marcados.length >= 4) return marcados.slice(0, 12)
     return seleccionDestacada(productos)
   }, [hayRanking, ranking, productos])

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTienda } from '../tienda/TiendaContext.jsx'
+import { useCuenta } from '../cuenta/CuentaContext.jsx'
 import {
   buscarRanking,
   calcularFacetas,
@@ -251,6 +252,8 @@ export default function Catalogo() {
   const { categoria: slugCategoria } = useParams()
   const [params, setParams] = useSearchParams()
   const { catalogo, reintentar } = useTienda()
+  /* Filtro y orden por stock: solo con sesion; sin ella, un link que los trae se ignora */
+  const conSesion = Boolean(useCuenta().cuenta)
   const [visibles, setVisibles] = useState(POR_TANDA)
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false)
   const hojaRef = useRef(null)
@@ -281,8 +284,12 @@ export default function Catalogo() {
   const { nodo = null, redirigir, inexistente } = useMemo(() => resolverCategoria(arbol, slugCategoria), [arbol, slugCategoria])
   const cadena = useMemo(() => (nodo ? cadenaDeCategoria(arbol, nodo.slug) : []), [arbol, nodo])
   const q = params.get('q') || ''
-  const orden = params.get('orden') || 'relevancia'
-  const sel = useMemo(() => leerSeleccion(params), [params])
+  const ordenes = conSesion ? ORDENES : ORDENES.filter((o) => o.id !== 'disponible')
+  const orden = ordenes.find((o) => o.id === params.get('orden'))?.id || 'relevancia'
+  const sel = useMemo(() => {
+    const s = leerSeleccion(params)
+    return conSesion ? s : { ...s, stock: false }
+  }, [params, conSesion])
   const { productos, motor, nombresMarca, nombresCategoria } = catalogo.datos
 
   usePagina({
@@ -395,23 +402,25 @@ export default function Catalogo() {
         <ArbolCategorias arbol={arbol} nodo={nodo} cadena={cadena} conteo={conteoCategorias} total={sinCategoria.length} href={hrefCategoria} />
       </Grupo>
 
-      <section className="border-b border-black/[0.07] py-3 dark:border-white/10" aria-label="Disponibilidad">
-        <p className="font-display text-[13px] font-semibold text-black dark:text-white">Disponibilidad</p>
-        <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm text-black/80 dark:text-white/85">
-          Solo con stock para entrega
-          <span className="relative inline-flex">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={sel.stock}
-              onChange={(e) => actualizar({ stock: e.target.checked ? '1' : null })}
-              className="peer sr-only"
-            />
-            <span className="h-6 w-11 rounded-full bg-black/30 transition-colors duration-150 peer-checked:bg-cr-blue peer-focus-visible:ring-2 peer-focus-visible:ring-cr-blue peer-focus-visible:ring-offset-2 dark:bg-white/30" />
-            <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 peer-checked:translate-x-5" />
-          </span>
-        </label>
-      </section>
+      {conSesion && (
+        <section className="border-b border-black/[0.07] py-3 dark:border-white/10" aria-label="Disponibilidad">
+          <p className="font-display text-[13px] font-semibold text-black dark:text-white">Disponibilidad</p>
+          <label className="flex min-h-[44px] cursor-pointer items-center justify-between gap-3 text-sm text-black/80 dark:text-white/85">
+            Solo con stock para entrega
+            <span className="relative inline-flex">
+              <input
+                type="checkbox"
+                role="switch"
+                checked={sel.stock}
+                onChange={(e) => actualizar({ stock: e.target.checked ? '1' : null })}
+                className="peer sr-only"
+              />
+              <span className="h-6 w-11 rounded-full bg-black/30 transition-colors duration-150 peer-checked:bg-cr-blue peer-focus-visible:ring-2 peer-focus-visible:ring-cr-blue peer-focus-visible:ring-offset-2 dark:bg-white/30" />
+              <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-150 peer-checked:translate-x-5" />
+            </span>
+          </label>
+        </section>
+      )}
 
       {rango && rango.max > rango.min && <FiltroPrecio rango={rango} min={sel.precioMin} max={sel.precioMax} moneda={catalogo.datos.moneda} onAplicar={(a, b) => actualizar({ precio: a === null && b === null ? null : `${a ?? ''}-${b ?? ''}` })} />}
 
@@ -530,7 +539,7 @@ export default function Catalogo() {
                 onChange={(e) => actualizar({ orden: e.target.value === 'relevancia' ? null : e.target.value })}
                 className="min-h-[40px] cursor-pointer rounded-lg border border-black/15 bg-white px-2.5 text-base font-semibold text-black outline-none focus:border-cr-blue dark:border-white/20 dark:bg-[#141417] dark:text-white sm:text-sm"
               >
-                {ORDENES.map((o) => (
+                {ordenes.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.etiqueta}
                   </option>

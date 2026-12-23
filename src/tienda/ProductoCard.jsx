@@ -145,7 +145,7 @@ function ProductoCard({ producto, className = '', vista = 'grilla' }) {
         <div className={lista ? 'flex shrink-0 flex-col gap-2 sm:w-48 sm:items-end' : 'mt-auto px-3.5 pb-3.5 pt-2 sm:px-4 sm:pb-4'}>
           {/* Alto reservado: el precio de la lista del cliente (llega despues) no mueve la tarjeta */}
           <div className={lista ? 'sm:text-right' : 'mb-2.5 min-h-[46px]'}>
-            <InvitacionStock producto={producto} className="mb-1 sm:ml-auto" />
+            <InvitacionStock className={`mb-1 ${lista ? 'sm:ml-auto' : ''}`} />
             <Precio producto={producto} />
           </div>
           <div className={lista ? 'flex w-full items-center gap-2' : ''}>

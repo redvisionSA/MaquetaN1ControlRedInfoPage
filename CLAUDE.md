@@ -60,7 +60,7 @@ Control Red: la tienda de REDVISION habla otro idioma («OSD / visor») y el ERP
 trabajo»). Los dos lenguajes de las tiendas ya no se comparten: al portar código de RV, además de pasar
 los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → `Placa`, botón → tecla).
 - **Señal de dos paneles** (`cr-senal`, `Disponibilidad`, `SimboloIso` en `piezas.jsx`): panel de símbolo
-  ISO 3864 + texto. Cuadrado = disponible, triángulo = últimas unidades, cuadrado con reloj = a pedido,
+  ISO 3864 + texto. Cuadrado = disponible, triángulo = últimas unidades, cuadrado con reloj = consultar,
   círculo tachado = sin stock (rojo lleno). También el rótulo de los combos.
 - **Teclas** (`.cr-btn-primary`, `.cr-btn-glass`, `.cr-btn-freno`): rectángulo de 4 px con borde de apoyo
   abajo, bajan 2 px al apretar; deshabilitada = cinta rayada; mandando = LED (`.cr-led`). Nunca píldora,
@@ -124,6 +124,16 @@ los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → 
   `/assets/og-image.jpg` nunca existió (devolvía la página).
 - **Rojo** `cr-red` (#E2231A) solo para lo que frena o apura (sin stock, últimas unidades, errores);
   el azul `cr-blue` (#344AB2) es el de los botones.
+- **Stock, reglas del usuario (23/12):**
+  - **Sin sesión no se dice nada del stock**: solo «Ingresá para ver stock» (`InvitacionStock`). Se decide en
+    un solo lugar, `ocultarStock` (`catalogo.js`, lo llama `TiendaContext`): `disponibilidad` pasa a «oculta» y con
+    eso no hay rótulo, cinta, avisos, filtro «Solo con stock» ni orden por entrega (un link que los trae se
+    ignora). El tramo del ERP queda en `tramo` solo para no sugerir lo discontinuado (`sePuedeSugerir`).
+  - **Con sesión**: cantidad del ERP («3 en stock», «+10 en stock»); sin unidades y **no** discontinuado
+    (`a_pedido`) = «Consultar», se puede agregar; discontinuado sin unidades (`sin_stock`) = «Sin stock», foto
+    oscurecida con **cinta roja diagonal** (`CapaSinStock`; en miniaturas de 48 px, solo oscurecida), no se agrega.
+  - El HTML para buscadores (`functions/_seo.js`) no escribe el stock; el JSON-LD sí lleva `availability`, porque
+    Google lo pide junto al precio.
 - **Destacados del inicio**: el ERP manda `featured: false`; sin ranking de popularidad, el carrusel
   usa `seleccionDestacada` (entrega inmediata + precio + foto, Hikvision y CCTV primero, ≤ 2 por
   categoría) y se titula «Productos destacados», nunca «lo más buscado».
@@ -145,7 +155,7 @@ los textos a vos, traducir la pieza** (Disponibilidad → `cr-senal`, Aviso → 
 - **Estados**: catálogo caído = Placa FRENO con «Reintentar» (`reintentar` de TiendaContext) y WhatsApp;
   vacío = quitar filtros o pedir cotización.
 - **Filtros en la URL con historial**: cada filtro es un paso (`setParams` sin `replace`): «atrás» lo deshace y
-  el link se comparte. Grupo «Disponibilidad» (solo con stock), precio, marca y facetas, combinables con la
+  el link se comparte. Grupo «Disponibilidad» (solo con stock; solo con sesión), precio, marca y facetas, combinables con la
   categoría (la marca se conserva al cambiar de categoría).
 - **Teléfono**: hoja inferior de filtros (Escape, foco, fondo bloqueado) y **barra fija del carrito**
   (`tienda/BarraCarrito.jsx`, < 1024 px: unidades, subtotal «+ IVA», «Ver» abre el cajón, «Pedir» va al cierre).
