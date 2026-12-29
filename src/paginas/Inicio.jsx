@@ -10,6 +10,7 @@ import { enlaceCategoria } from '../tienda/categorias.js'
 import { EN_LA_BARRA, ICONO } from '../datos/categorias.js'
 import { IconoCamion, IconoEstrella, IconoLocal, IconoTecnico, IconoWhatsapp } from '../tienda/Iconos.jsx'
 import EMPRESA from '../datos/empresa.js'
+import { PREGUNTAS } from '../datos/preguntas.js'
 import { enlaceConsulta } from '../tienda/whatsapp.js'
 import { usePagina } from './Pagina.jsx'
 import { BloqueIared } from '../componentes/Iared.jsx'
@@ -293,78 +294,6 @@ function Ubicacion() {
     </section>
   )
 }
-
-/* Preguntas de la v1, con las respuestas apuntando a la tienda (el JSON-LD
-   de index.html repite estas preguntas: mantenerlos alineados). */
-const PREGUNTAS = [
-  {
-    p: '¿Venden cámaras de seguridad al por mayor?',
-    r: (
-      <>
-        Sí. Control Red opera como <strong>distribuidor mayorista y minorista</strong> de seguridad electrónica. Trabajamos con instaladores,
-        integradores, gremios, consorcios y empresas, con precios diferenciados por volumen. Con tu cuenta de cliente ves los precios de tu lista
-        en la tienda; para abrirla escribinos a <a href={`mailto:${EMPRESA.email}`}>{EMPRESA.email}</a> o por{' '}
-        <a href={enlaceConsulta('mayorista')} target="_blank" rel="noopener noreferrer">
-          WhatsApp
-        </a>
-        .
-      </>
-    ),
-  },
-  {
-    p: '¿Cómo compro en la tienda?',
-    r: (
-      <>
-        Armá el carrito y enviá el pedido: <strong>no se cobra nada en línea</strong>. Un asesor te confirma stock, precio final y envío, y te
-        pasa los datos de pago. También podés mandar el pedido por WhatsApp.
-      </>
-    ),
-  },
-  {
-    p: '¿Dónde queda el local de Control Red en CABA?',
-    r: (
-      <>
-        Estamos en <strong>{EMPRESA.direccion.calle}</strong>, barrio de <strong>Flores</strong>, Ciudad Autónoma de Buenos Aires (
-        {EMPRESA.direccion.codigoPostal}), a pocas cuadras del centro comercial de Av. Nazca. Podés comprar en el local y retirar tu pedido en el
-        mostrador.
-      </>
-    ),
-  },
-  {
-    p: '¿Hacen envíos a todo el país?',
-    r: (
-      <>
-        Sí, realizamos <strong>envíos a todo el territorio argentino</strong> a través de nuestra tienda en línea y de Mercado Libre, donde somos
-        vendedor <strong>MercadoLíder Platinum</strong>. También podés retirar el pedido en nuestro local de Flores, CABA.
-      </>
-    ),
-  },
-  {
-    /* La misma pregunta y respuesta que el FAQPage de index.html (18/12: una sola frase sobre Hikvision en todo el sitio) */
-    p: '¿Qué relación tienen con Hikvision?',
-    r: (
-      <>
-        Control Red es <strong>Hik Tech Ambassador de Hikvision</strong>, una distinción del fabricante que tienen cuatro empresas de Argentina.
-        Comercializamos su línea de CCTV y videovigilancia: <strong>cámaras IP</strong>, cámaras analógicas y HD, y grabadores{' '}
-        <strong>DVR y NVR</strong>.
-      </>
-    ),
-  },
-  {
-    p: '¿Ofrecen capacitaciones técnicas?',
-    r: (
-      <>
-        Sí. De forma periódica dictamos <strong>capacitaciones técnicas sin costo</strong> para instaladores, integradores, personal de
-        mantenimiento de consorcios y equipos técnicos de empresas clientes, sobre configuración de NVR/DVR y cámaras IP, redes, control de acceso,
-        biometría y centrales de alarma. No hay fechas abiertas por el momento:{' '}
-        <a href={enlaceConsulta('capacitacion')} target="_blank" rel="noopener noreferrer">
-          escribinos
-        </a>{' '}
-        y te avisamos de la próxima.
-      </>
-    ),
-  },
-]
 
 function Preguntas() {
   return (
