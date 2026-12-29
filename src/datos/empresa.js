@@ -12,6 +12,8 @@
 
 export const EMPRESA = {
   nombre: 'Control Red',
+  /* Identificador de Google Analytics 4 (G-…). Vacío = no se carga nada de Google. */
+  analytics: '',
   lema: 'Innovación en Tecnología',
   dominio: 'controlred.com.ar',
 

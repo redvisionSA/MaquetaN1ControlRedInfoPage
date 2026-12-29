@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useMedicion } from './medicion.js'
 import { TemaProvider } from './componentes/Tema.jsx'
 import Encabezado from './componentes/Encabezado.jsx'
 import Pie from './componentes/Pie.jsx'
@@ -34,6 +35,7 @@ const MiCuenta = cuenta('MiCuenta')
    cambiar filtros (?q=, ?marca=) no mueve el scroll. */
 function AlCambiarDePagina() {
   const { pathname, hash, key } = useLocation()
+  useMedicion()
   useEffect(() => {
     const tienda = /^\/(productos|producto|carrito|favoritos|cuenta)(\/|$)/.test(pathname)
     if (tienda) document.documentElement.dataset.zona = 'tienda'
